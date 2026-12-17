@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { useI18n } from "../i18n";
+import type { Artifact, Session, SessionDetail } from "../types";
+import { Icon } from "./icons";
+import { CodeSurface, Markdown } from "./markdown";
+
+interface Props {
+  session: Session;
+  detail: SessionDetail;
+  artifacts: Artifact[];
+  /** null = task detail tab, otherwise artifact id */
+  tab: string | null;
+  onTab: (tab: string | null) => void;
+  onClose: () => void;
+  /** real totals from daemon /v1/inference/usage, when connected */
+  usage?: { calls: number; tokens: number; costYuan: number } | null;
+}
+
+/** Right panel: task detail + artifact preview tabs (design §7).
+ *  Collapsed by default; ✕ inside the panel plus top-bar toggle. */
+export function RightPanel({ session, detail, artifacts, tab, onTab, onClose, usage }: Props) {
+  const { t, fmtNumber } = useI18n();
+  const [fullscreen, setFullscreen] = useState(false);
+  const sessionArtifacts = artifacts.filter((a) => detail.artifactIds.includes(a.id));
+  const active = tab ? artifacts.find((a) => a.id === tab) : undefined;
+  const done = detail.plan?.steps.filter((s) => s.state === "done").length ?? 0;
+  const total = detail.plan?.steps.length ?? 0;
+
+  return (
+    <aside className={`right-panel${fullscreen ? " fullscreen" : ""}`}>
+      <div className="panel-tabs">
+        <button
+          className={`panel-tab${tab === null ? " sel" : ""}`}
+          onClick={() => onTab(null)}
+        >
+          {t("panel.taskDetail")}
+        </button>
+        {sessionArtifacts.map((a) => (
+          <button
+            key={a.id}
+            className={`panel-tab${tab === a.id ? " sel" : ""}`}
+            onClick={() => onTab(a.id)}
+            title={a.title}
+          >
+            {a.title}
+          </button>
+        ))}
+        <button
+          className="icon-btn"
+          title={fullscreen ? t("panel.exitFullscreen") : t("panel.fullscreen")}
+          onClick={() => setFullscreen((f) => !f)}
+        >
+          {fullscreen ? "⤡" : "⤢"}
+        </button>
+        <button className="icon-btn panel-close" title={t("panel.close")} onClick={onClose}>
+          ✕
+        </button>
+      </div>
+
+      {active ? (
+        <div className="panel-body">
+          <button className="btn-link back-link" onClick={() => onTab(null)}>
+            {t("panel.backToDetail")}
+          </button>
+          <div className="preview-title">{active.title}</div>
+          <div className="preview-sub">
+            {active.kind.toUpperCase()} · {active.size}
+            {active.verified ? ` · ${t("panel.verified")}` : ""}
+          </div>
+          <ArtifactPreview artifact={active} />
+        </div>
+      ) : (
+        <div className="panel-body">
+          <div className="preview-title">{session.title}</div>
+          {total > 0 && (
+            <>
+              <div className="preview-sub">{t("panel.stepsDone", { done, total })}</div>
+              <div className="panel-meter">
+                <i style={{ width: `${(done / total) * 100}%` }} />
+              </div>
+            </>
+          )}
+
+          {detail.acceptance.length > 0 && (
+            <div className="acceptance-card">
+              <div className="card-title">{t("panel.acceptance")}</div>
+              {detail.acceptance.map((a, i) => (
+                <div key={i} className="acceptance-row">
+                  <span className={`acceptance-state ${a.state}`}>
+                    {a.state === "pass"
+                      ? t("panel.pass")
+                      : a.state === "wait"
+                        ? t("panel.wait")
+                        : t("panel.fail")}
+                  </span>
+                  <span className="acceptance-text">{a.text}</span>
+                  <span className="acceptance-evidence">{a.evidence}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {sessionArtifacts.length > 0 && (
+            <>
+              <div className="card-title section">{t("panel.artifacts")}</div>
+              {sessionArtifacts.map((a) => (
+                <button key={a.id} className="artifact-card small" onClick={() => onTab(a.id)}>
+                  <span className="artifact-ic">
+                    <Icon name={a.kind === "html" ? "chart" : "file"} size={16} />
+                  </span>
+                  <span className="artifact-meta">
+                    <span className="artifact-title">{a.title}</span>
+                    <span className="artifact-sub">
+                      {a.kind.toUpperCase()} · {a.size}
+                      {a.verified ? ` · ${t("panel.verified")}` : ""}
+                    </span>
+                  </span>
+                  <span className="artifact-arrow">▸</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          <div className="quiet-zone">
+            {detail.usedMemory.length > 0 && (
+              <div>{t("panel.usedMemory", { items: detail.usedMemory.join("、") })}</div>
+            )}
+            {(usage ?? detail.usage) && (
+              <div>
+                {t("panel.usage", {
+                  calls: (usage ?? detail.usage)!.calls,
+                  tokens: fmtNumber((usage ?? detail.usage)!.tokens),
+                  cost: (usage ?? detail.usage)!.costYuan.toFixed(2),
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+export function ArtifactPreview({ artifact }: { artifact: Artifact }) {
+  const content = artifact.content ?? "";
+  switch (artifact.kind) {
+    case "md":
+      return <Markdown text={content} article />;
+    case "html":
+      // Sandboxed: scripts may run for dashboards, but no same-origin
+      // access to local files or tokens (design §7.2).
+      return (
+        <iframe
+          className="html-preview"
+          title={artifact.title}
+          sandbox="allow-scripts"
+          srcDoc={content}
+        />
+      );
+    case "code":
+      return <CodeSurface code={content} label={artifact.title} />;
+    case "table":
+      return <Markdown text={content} />;
+    case "image":
+      return content ? <img className="image-preview" src={content} alt={artifact.title} /> : null;
+    default:
+      return <pre className="plain-preview">{content}</pre>;
+  }
+}

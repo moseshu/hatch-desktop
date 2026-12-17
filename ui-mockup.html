@@ -74,7 +74,7 @@
   .composer textarea{width:100%;border:none;resize:none;font:inherit;outline:none;background:transparent}
   .composer-bar{display:flex;gap:8px;align-items:center;margin-top:8px}
   .chip{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:14px;padding:4px 10px;cursor:pointer;background:var(--bg)}
-  .send{margin-left:auto;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:8px 20px;cursor:pointer;font:inherit}
+  .send{margin-left:auto;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
 
   /* ---------- 思考中：Gemini 式流动渐变 ---------- */
   @keyframes grad-flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
@@ -91,6 +91,9 @@
   .panel.collapsed{width:0;padding:18px 0;border-left:none;overflow:hidden}
   .panel.collapsed>*{opacity:0;pointer-events:none}
   .panel h3{font-family:var(--serif);font-size:16px;margin:0 0 4px}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .panel-x{flex:none;border:1px solid var(--border);background:#fff;border-radius:8px;width:26px;height:26px;cursor:pointer;font-size:12px;color:var(--muted);line-height:1}
+  .panel-x:hover{color:var(--text)}
   .panel .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
   .card h4{margin:0 0 10px;font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
@@ -199,20 +202,20 @@
       <div class="composer-inner">
         <textarea rows="2" placeholder="给 Hatch 发消息…"></textarea>
         <div class="composer-bar">
-          <span class="chip">📎 附件</span>
-          <span class="chip">🖼 图片</span>
-          <span class="chip">🎙 语音</span>
-          <span class="chip" id="demo-thinking">✨ 模拟思考</span>
+          <span class="chip" title="附件">📎</span>
+          <span class="chip" title="图片">🖼</span>
+          <span class="chip" title="语音">🎙</span>
+          <span class="chip" id="demo-thinking" title="模拟思考">✨</span>
           <span class="thinking-label" id="thinking-label">Hatch 正在思考…</span>
-          <button class="send">发送</button>
+          <button class="send" title="发送">↑</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 右侧任务面板 -->
-  <aside class="panel">
-    <h3>任务详情</h3>
+  <!-- 右侧任务面板：默认收起，点顶栏「任务面板」小按钮展开 -->
+  <aside class="panel collapsed">
+    <div class="panel-head"><h3>任务详情</h3><button class="panel-x" id="panel-close" title="收起任务面板">✕</button></div>
     <div class="sub">方案评审会安排 · 2/3 步完成</div>
     <div class="progress"><i></i></div>
 
@@ -257,6 +260,8 @@
   const panel=document.querySelector('.panel');
   document.getElementById('toggle-left').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
   document.getElementById('toggle-right').addEventListener('click',()=>panel.classList.toggle('collapsed'));
+  // 面板里的 ✕：展开后直接收起，不用再去找顶栏按钮
+  document.getElementById('panel-close').addEventListener('click',()=>panel.classList.add('collapsed'));
   // ?collapse=both 时初始即折叠（用于截图预览）
   if(new URLSearchParams(location.search).get('collapse')==='both'){
     sidebar.classList.add('collapsed');

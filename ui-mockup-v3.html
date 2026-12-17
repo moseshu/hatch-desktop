@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hatch Desktop — UI 设计稿 v3</title>
+<style>
+  :root{
+    --bg:#faf9f5; --panel:#f3f1ea; --card:#ffffff; --border:#e3ded2;
+    --text:#2b2620; --muted:#7a7264; --accent:#bf5b34; --accent-soft:#ede6da;
+    --green:#2e7d4f; --red:#b23b2e; --amber:#b07d2b;
+    --serif:Georgia,"Songti SC","SimSun",serif;
+    --sans:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+  .layout{display:flex;height:100vh;overflow:hidden}
+
+  /* ---------- 左侧栏 ---------- */
+  .sidebar{width:248px;flex:none;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 12px;transition:width .2s ease,padding .2s ease;overflow:hidden}
+  .sidebar.collapsed{width:0;padding:18px 0;border-right:none}
+  .sidebar.collapsed>*{opacity:0;pointer-events:none}
+  .brand{font-family:var(--serif);font-size:24px;font-weight:600;padding:2px 8px 16px}
+  .new-chat{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px;font:inherit;cursor:pointer;margin-bottom:20px}
+  .side-title{font-size:11px;color:var(--muted);letter-spacing:.08em;padding:6px 10px;text-transform:uppercase}
+  .sessions{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+  .sessions a{padding:8px 10px;border-radius:8px;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sessions a:hover{background:var(--accent-soft)}
+  .sessions a.active{background:#fff;border:1px solid var(--border);font-weight:600}
+  .sessions .time{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  .side-foot{border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:10px}
+  .avatar{width:30px;height:30px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;position:relative}
+  .avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid var(--panel)}
+  .user-name{font-size:13px;font-weight:600}
+  .side-icons{margin-left:auto;display:flex;gap:4px}
+  .icon-btn{border:none;background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;color:var(--muted)}
+  .icon-btn:hover{background:var(--accent-soft);color:var(--text)}
+
+  /* ---------- 中间对话区 ---------- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .chat-head{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border)}
+  .chat-head .title{font-family:var(--serif);font-size:17px;font-weight:600}
+  .head-btn{margin-left:auto;border:1px solid var(--border);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .head-btn:hover{color:var(--text)}
+  .toggle-btn{border:1px solid var(--border);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:13px;color:var(--muted)}
+  .toggle-btn:hover{color:var(--text)}
+  .chat{flex:1;overflow-y:auto;padding:32px 24px}
+  .chat-inner{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:24px;font-size:15px;line-height:1.75}
+  .msg-user{align-self:flex-end;background:var(--accent-soft);border-radius:16px;padding:12px 16px;max-width:78%}
+  .msg-ai p{margin:0 0 12px}
+  .msg-ai ul{margin:0 0 12px;padding-left:22px}
+  .msg-ai li{margin:4px 0}
+  .msg-ai code{font-family:var(--mono);font-size:13px;background:var(--panel);border-radius:5px;padding:1px 6px}
+  .msg-ai table{border-collapse:collapse;font-size:13px;margin:0 0 12px}
+  .msg-ai th,.msg-ai td{border-bottom:1px solid var(--border);padding:6px 14px 6px 0;text-align:left}
+  .msg-ai th{color:var(--muted);font-weight:600}
+
+  /* 已验证的一行 */
+  .verified{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);cursor:pointer;margin:14px 0}
+  .verified .ok{color:var(--green);font-weight:700}
+  .verified .chev{float:right}
+  .verified-detail{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--panel);font-family:var(--mono);font-size:12px;line-height:1.8}
+  .verified.open .verified-detail{display:block}
+
+  /* 代码块：不是卡片，是代码面。语言标签 + 复制 */
+  .codeblock{background:#2e2a24;border-radius:12px;margin:14px 0;overflow:hidden}
+  .code-head{display:flex;align-items:center;padding:8px 14px;color:#b8ae9c;font-size:12px;font-family:var(--mono)}
+  .copy-btn{margin-left:auto;border:1px solid #4a4438;background:transparent;color:#d8cfbc;border-radius:7px;padding:3px 12px;cursor:pointer;font-size:12px;font-family:var(--sans)}
+  .copy-btn:hover{background:#3d382f;color:#fff}
+  .codeblock pre{margin:0;padding:4px 16px 16px;overflow-x:auto}
+  .codeblock code{font-family:var(--mono);font-size:13px;line-height:1.7;color:#ece5d8;background:transparent;padding:0}
+  .tok-k{color:#e8a07a}.tok-s{color:#a8c69a}.tok-c{color:#8a8172}.tok-n{color:#d9c48a}
+
+  /* 产物卡：聊天里只放小卡，真正的排版在右栏预览 */
+  .artifact-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:12px 0;cursor:pointer}
+  .artifact-card:hover{border-color:var(--accent)}
+  .artifact-card .ic{font-size:22px;flex:none}
+  .artifact-card .tt{font-size:14px;font-weight:600;line-height:1.4}
+  .artifact-card .mm{font-size:12px;color:var(--muted);margin-top:1px}
+  .artifact-card .go{margin-left:auto;color:var(--muted);flex:none}
+
+  /* ---------- 计划坞 ---------- */
+  .composer{padding:16px 24px 22px}
+  .composer-wrap{max-width:680px;margin:0 auto}
+  .plandock{border:1px solid var(--border);border-bottom:none;border-radius:16px 16px 0 0;background:var(--panel);padding:9px 14px;cursor:pointer}
+  .plandock-head{display:flex;align-items:center;gap:10px;font-size:13px}
+  .plandock-tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+  .plandock-now{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+  .plandock-count{color:var(--muted);font-size:12px}
+  .plandock-meter{width:64px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;flex:none}
+  .plandock-meter i{display:block;height:100%;background:var(--green);width:100%}
+  .plandock-chev{color:var(--muted)}
+  .plandock-body{display:none;padding:10px 2px 4px}
+  .plandock.open .plandock-body{display:block}
+  .plandock-step{display:flex;gap:10px;align-items:baseline;padding:4px 0;font-size:13px}
+  .check{width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:11px;position:relative;top:3px;background:#fff}
+  .check.done{background:var(--green);border-color:var(--green);color:#fff}
+  .composer-inner{background:#fff;border:1px solid var(--border);border-radius:0 0 16px 16px;padding:12px 14px;box-shadow:0 2px 8px rgba(43,38,32,.06)}
+  .composer textarea{width:100%;border:none;resize:none;font:inherit;outline:none;background:transparent}
+  .composer-bar{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:14px;padding:4px 10px;cursor:pointer;background:var(--bg)}
+  .send{margin-left:auto;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+
+  @keyframes grad-flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  .thinking-bar{height:3px;background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570,#f9ab78,#4285f4);background-size:300% 100%;animation:grad-flow 3s ease infinite;display:none}
+  .thinking-bar.on{display:block}
+  .composer-inner.thinking{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#4285f4,#9b72cb,#d96570,#f9ab78,#4285f4) border-box;background-size:100% 100%,300% 300%;animation:grad-flow 3s ease infinite;box-shadow:0 0 18px rgba(155,114,203,.25)}
+  .thinking-label{display:none;font-size:12px;background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570,#f9ab78);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grad-flow 3s ease infinite;font-weight:600}
+  .thinking-label.on{display:inline}
+
+  /* ---------- 右侧面板：任务详情 / 产物预览 ---------- */
+  .panel{width:340px;flex:none;border-left:1px solid var(--border);background:var(--bg);overflow-y:auto;padding:18px 16px;transition:width .2s ease,padding .2s ease}
+  .panel.collapsed{width:0;padding:18px 0;border-left:none;overflow:hidden}
+  .panel.collapsed>*{opacity:0;pointer-events:none}
+  .panel h3{font-family:var(--serif);font-size:16px;margin:0 0 4px}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .panel-x{flex:none;border:1px solid var(--border);background:#fff;border-radius:8px;width:26px;height:26px;cursor:pointer;font-size:12px;color:var(--muted);line-height:1}
+  .panel-x:hover{color:var(--text)}
+  .panel .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
+  .card h4{margin:0 0 10px;font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .progress{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin:8px 0 16px}
+  .progress i{display:block;height:100%;background:var(--green);width:100%}
+  .verify li{list-style:none;padding:5px 0;font-size:13px;display:flex;gap:8px}
+  .verify ul{margin:0;padding:0}
+  .pass{color:var(--green);font-weight:700}
+  .artifact{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--panel)}
+  .artifact:last-child{border-bottom:none}
+  .artifact .fname{font-size:13px;font-weight:600}
+  .artifact .fmeta{font-size:11px;color:var(--muted)}
+  .panel-quiet{font-size:12px;color:var(--muted);line-height:1.8;padding:2px 2px 0}
+  .back-link{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:0;margin-bottom:10px}
+  .back-link:hover{color:var(--text)}
+  /* md 预览：文章版式 */
+  .md-preview{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px 20px;font-size:14px;line-height:1.85}
+  .md-preview h1{font-family:var(--serif);font-size:20px;margin:0 0 4px}
+  .md-preview .date{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .md-preview h2{font-size:15px;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+  .md-preview p{margin:0 0 10px}
+  .md-preview ul{margin:0 0 10px;padding-left:20px}
+  .md-preview li{margin:3px 0}
+  /* html 预览：小看板 */
+  .dash{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px}
+  .dash h1{font-family:var(--serif);font-size:18px;margin:0 0 2px}
+  .dash .date{color:var(--muted);font-size:12px;margin-bottom:16px}
+  .dash-total{font-size:28px;font-weight:700}
+  .dash-total small{font-size:12px;color:var(--muted);font-weight:400}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin:18px 0 6px}
+  .bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;opacity:.85}
+  .bar.today{opacity:1}
+  .bar-labels{display:flex;gap:8px;font-size:11px;color:var(--muted)}
+  .bar-labels span{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="brand">Hatch</div>
+    <button class="new-chat">＋ 新对话</button>
+    <div class="side-title">最近会话</div>
+    <div class="sessions">
+      <a class="active">周报与 token 用量<span class="time">今天 08:40</span></a>
+      <a>方案评审会安排<span class="time">今天 00:12</span></a>
+      <a>每日 AI 消息速递<span class="time">昨天 10:00</span></a>
+      <a>给客户的报价邮件<span class="time">昨天 16:40</span></a>
+      <a>30u30 学习进度<span class="time">周一</span></a>
+    </div>
+    <div class="side-foot">
+      <div class="avatar">M</div>
+      <div class="user-name">moses</div>
+      <div class="side-icons">
+        <button class="icon-btn" title="成果">📦</button>
+        <button class="icon-btn" title="Hatch 的记忆">🧠</button>
+        <button class="icon-btn" title="设置">⚙️</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="chat-head">
+      <button class="toggle-btn" id="toggle-left" title="折叠/展开左侧栏">☰</button>
+      <div class="title">周报与 token 用量</div>
+      <button class="head-btn" id="toggle-right" title="任务详情">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="10.5" y1="2.5" x2="10.5" y2="13.5"/></svg>
+      </button>
+    </div>
+    <div class="thinking-bar" id="thinking-bar"></div>
+
+    <div class="chat">
+      <div class="chat-inner">
+        <div class="msg-user">把这周的工作整理成周报，再写个小脚本统计每天的 token 用量，最后做个能看的页面。</div>
+
+        <div class="msg-ai">
+          <p>都做好了。周报的要点就三条：</p>
+          <ul>
+            <li><strong>验证链收官</strong>：factorial-v4 交付 112/112，原来被阻断的 8 次全部恢复。</li>
+            <li><strong>两篇公众号技术文已备</strong>：Hatch 验证链、流式语音五代实验，复制就能发。</li>
+            <li><strong>桌面端 UI 砍到只剩「需要你 + 会话」</strong>，计划贴到输入框顶上。</li>
+          </ul>
+
+          <p>这周的用量大概是这样，脚本在下面：</p>
+          <table>
+            <tr><th>日期</th><th>调用</th><th>Token</th></tr>
+            <tr><td>12-15</td><td>148</td><td>1.92M</td></tr>
+            <tr><td>12-16</td><td>231</td><td>3.04M</td></tr>
+            <tr><td>12-17</td><td>96</td><td>1.18M</td></tr>
+          </table>
+
+          <div class="codeblock">
+            <div class="code-head"><span>count_tokens.py</span><button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+            <pre><code><span class="tok-c"># 按天统计 usage.log 里的 token 用量</span>
+<span class="tok-k">import</span> json, collections
+
+by_day = collections.Counter()
+<span class="tok-k">for</span> line <span class="tok-k">in</span> <span class="tok-k">open</span>(<span class="tok-s">"usage.log"</span>):
+    r = json.loads(line)
+    by_day[r[<span class="tok-s">"date"</span>]] += r[<span class="tok-s">"prompt"</span>] + r[<span class="tok-s">"completion"</span>]
+
+<span class="tok-k">for</span> day <span class="tok-k">in</span> <span class="tok-k">sorted</span>(by_day):
+    <span class="tok-k">print</span>(day, <span class="tok-k">f</span><span class="tok-s">"{by_day[day]/1e6:.2f}M"</span>)</code></pre>
+          </div>
+
+          <div class="verified" id="verified">
+            <span class="ok">✓</span> 周报已写入 · 脚本已试跑 · 页面已生成 — 都已回读验证
+            <span class="chev">▸</span>
+            <div class="verified-detail">
+              fs_write · weekly-2026-12-17.md · 2,148 字节 · 回读一致<br/>
+              exec · python3 count_tokens.py · 输出与上表一致<br/>
+              fs_write · token-dashboard.html · 6,302 字节 · 回读一致
+            </div>
+          </div>
+
+          <p>周报和用量页在这里，点开就能看排好的样子：</p>
+
+          <div class="artifact-card" onclick="openPreview('md')">
+            <div class="ic">📄</div>
+            <div><div class="tt">周报 · 2026-12-17</div><div class="mm">Markdown · 2.1 KB · 已验证</div></div>
+            <div class="go">▸</div>
+          </div>
+
+          <div class="artifact-card" onclick="openPreview('html')">
+            <div class="ic">📊</div>
+            <div><div class="tt">Token 用量看板</div><div class="mm">HTML 页面 · 点开预览</div></div>
+            <div class="go">▸</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-wrap">
+        <div class="plandock" id="plandock" title="展开计划">
+          <div class="plandock-head">
+            <span class="plandock-tag">计划完成</span>
+            <span class="plandock-now">周报、脚本、用量页全部完成</span>
+            <span class="plandock-count">3/3</span>
+            <span class="plandock-meter"><i></i></span>
+            <span class="plandock-chev">▸</span>
+          </div>
+          <div class="plandock-body">
+            <div class="plandock-step"><span class="check done">✓</span>整理本周工作，写周报</div>
+            <div class="plandock-step"><span class="check done">✓</span>写 token 统计脚本并试跑</div>
+            <div class="plandock-step"><span class="check done">✓</span>生成用量看板页面</div>
+          </div>
+        </div>
+        <div class="composer-inner">
+          <textarea rows="2" placeholder="给 Hatch 发消息…"></textarea>
+          <div class="composer-bar">
+            <span class="chip" title="附件">📎</span>
+            <span class="chip" title="图片">🖼</span>
+            <span class="chip" title="语音">🎙</span>
+            <span class="chip" id="demo-thinking" title="模拟思考（演示）">✨</span>
+            <span class="thinking-label" id="thinking-label">Hatch 正在思考…</span>
+            <button class="send" title="发送">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右侧面板：任务详情 / 产物预览 -->
+  <aside class="panel collapsed" id="panel">
+    <div id="panel-detail">
+      <div class="panel-head"><h3>任务详情</h3><button class="panel-x" onclick="closePanel()" title="收起">✕</button></div>
+      <div class="sub">周报与 token 用量 · 3/3 步完成</div>
+      <div class="progress"><i></i></div>
+      <div class="card">
+        <h4>验收结果</h4>
+        <div class="verify"><ul>
+          <li><span class="pass">PASS</span> 周报内容与本周记录一致</li>
+          <li><span class="pass">PASS</span> 脚本试跑输出与用量日志一致</li>
+          <li><span class="pass">PASS</span> 看板页面已生成并回读</li>
+        </ul></div>
+      </div>
+      <div class="card">
+        <h4>成果</h4>
+        <div class="artifact"><div>📄</div><div><div class="fname">weekly-2026-12-17.md</div><div class="fmeta">周报 · 已验证</div></div></div>
+        <div class="artifact"><div>📊</div><div><div class="fname">token-dashboard.html</div><div class="fmeta">用量看板 · 已验证</div></div></div>
+        <div class="artifact"><div>🐍</div><div><div class="fname">count_tokens.py</div><div class="fmeta">统计脚本 · 已试跑</div></div></div>
+      </div>
+      <div class="panel-quiet">运行：11 次模型调用 · 42,610 tokens · 约 ¥0.96</div>
+    </div>
+
+    <div id="panel-preview" style="display:none">
+      <button class="back-link" onclick="showDetail()">← 任务详情</button>
+      <div class="panel-head"><h3 id="preview-title">预览</h3><button class="panel-x" onclick="closePanel()" title="收起">✕</button></div>
+      <div class="sub" id="preview-sub"></div>
+
+      <div class="md-preview" id="preview-md" style="display:none">
+        <h1>周报</h1>
+        <div class="date">2026 年 12 月 11 日 – 17 日</div>
+        <h2>本周完成</h2>
+        <ul>
+          <li>验证链 factorial-v4 全量回归：交付 112/112，原 8 次阻断全部恢复，32 次预设漂移如实识别。</li>
+          <li>两篇公众号技术文备好：《让 Agent 真正交付》《流式语音的五代实验》。</li>
+          <li>桌面端 UI 重做：导航砍到「需要你 + 会话」，计划贴输入框，审批一键发送。</li>
+        </ul>
+        <h2>下周</h2>
+        <p>正式 heldout 与默认开启补救两个决定待定；桌面端按新设计稿做进 React。</p>
+      </div>
+
+      <div class="dash" id="preview-html" style="display:none">
+        <h1>Token 用量</h1>
+        <div class="date">最近 7 天 · qwen4-max（18084 线）</div>
+        <div class="dash-total">9.86M <small>tokens · 约 ¥212（单价未核实）</small></div>
+        <div class="bars">
+          <div class="bar" style="height:38%"></div>
+          <div class="bar" style="height:52%"></div>
+          <div class="bar" style="height:44%"></div>
+          <div class="bar" style="height:71%"></div>
+          <div class="bar" style="height:63%"></div>
+          <div class="bar" style="height:100%"></div>
+          <div class="bar today" style="height:39%"></div>
+        </div>
+        <div class="bar-labels"><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>今天</span></div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+<script>
+  const sidebar=document.querySelector('.sidebar');
+  const panel=document.getElementById('panel');
+  if(window.innerWidth<760) sidebar.classList.add('collapsed');
+  document.getElementById('toggle-left').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
+  document.getElementById('toggle-right').addEventListener('click',()=>panel.classList.toggle('collapsed'));
+  document.getElementById('plandock').addEventListener('click',function(){this.classList.toggle('open');});
+  document.getElementById('verified').addEventListener('click',function(){this.classList.toggle('open');});
+
+  function closePanel(){panel.classList.add('collapsed');}
+  function showDetail(){
+    document.getElementById('panel-preview').style.display='none';
+    document.getElementById('panel-detail').style.display='block';
+  }
+  function openPreview(kind){
+    document.getElementById('panel-detail').style.display='none';
+    document.getElementById('panel-preview').style.display='block';
+    document.getElementById('preview-md').style.display = kind==='md' ? 'block' : 'none';
+    document.getElementById('preview-html').style.display = kind==='html' ? 'block' : 'none';
+    document.getElementById('preview-title').textContent = kind==='md' ? 'weekly-2026-12-17.md' : 'token-dashboard.html';
+    document.getElementById('preview-sub').textContent = kind==='md' ? 'Markdown · 2.1 KB · 已验证' : 'HTML 页面 · 已验证';
+    panel.classList.remove('collapsed');
+  }
+  function copyCode(btn){
+    const code=btn.closest('.codeblock').querySelector('code').innerText;
+    btn.textContent='已复制 ✓';
+    setTimeout(()=>btn.textContent='复制',1600);
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).catch(()=>{});
+    }
+  }
+
+  const composerInner=document.querySelector('.composer-inner');
+  const thinkingBar=document.getElementById('thinking-bar');
+  const thinkingLabel=document.getElementById('thinking-label');
+  function setThinking(on){
+    composerInner.classList.toggle('thinking',on);
+    thinkingBar.classList.toggle('on',on);
+    thinkingLabel.classList.toggle('on',on);
+  }
+  let thinking=false;
+  document.getElementById('demo-thinking').addEventListener('click',()=>{thinking=!thinking;setThinking(thinking);});
+</script>
+</body>
+</html>

@@ -62,6 +62,7 @@ function createWindow() {
 }
 
 ipcMain.handle("hatch:api-base", () => API_BASE);
+ipcMain.handle("hatch:locale", () => app.getLocale());
 
 app.whenReady().then(() => {
   startDaemon();

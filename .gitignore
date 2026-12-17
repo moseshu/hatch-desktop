@@ -4,3 +4,11 @@ dist-electron/
 release/
 *.log
 .DS_Store
+
+# docs/ is local-only, never pushed to GitHub
+/docs/
+
+# generated previews / single-file build
+*-preview.png
+hatch-desktop-app.html
+.shots/

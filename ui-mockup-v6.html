@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hatch Desktop — UI 视觉稿 v6</title>
+<style>
+  :root{
+    --bg:#faf9f5; --panel:#f3f1ea; --card:#ffffff; --border:#e3ded2;
+    --text:#2b2620; --muted:#7a7264; --accent:#bf5b34; --accent-soft:#ede6da;
+    --green:#2e7d4f; --amber:#b07d2b;
+    --serif:Georgia,"Songti SC","SimSun",serif;
+    --sans:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+  .layout{display:flex;height:100vh;overflow:hidden}
+  svg.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  /* ---------- 左侧栏 ---------- */
+  .sidebar{width:248px;flex:none;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 12px;transition:width .2s ease,padding .2s ease;overflow:hidden}
+  .sidebar.collapsed{width:0;padding:18px 0;border-right:none}
+  .sidebar.collapsed>*{opacity:0;pointer-events:none}
+  .brand{font-family:var(--serif);font-size:24px;font-weight:600;padding:2px 8px 14px}
+  .new-chat{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px;font:inherit;cursor:pointer;margin-bottom:10px}
+  .cmdk{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 10px;color:var(--muted);cursor:pointer;font-size:13px;margin-bottom:18px}
+  .cmdk kbd{margin-left:auto;font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+  .side-title{font-size:11px;color:var(--muted);letter-spacing:.08em;padding:6px 10px;text-transform:uppercase}
+  .needs{margin-bottom:16px}
+  .needs-item{display:block;background:#fff;border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:10px;padding:10px 12px;cursor:pointer}
+  .needs-item .t{font-size:13px;font-weight:600;line-height:1.5}
+  .needs-item .s{font-size:11px;color:var(--muted);margin-top:2px}
+  .sessions{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+  .sessions a{padding:8px 10px;border-radius:8px;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sessions a:hover{background:var(--accent-soft)}
+  .sessions a.active{background:#fff;border:1px solid var(--border);font-weight:600}
+  .sessions .time{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  .group-label{font-size:11px;color:var(--muted);padding:10px 10px 4px}
+  .more-btn{border:none;background:transparent;color:var(--muted);font-size:12px;padding:8px 10px;cursor:pointer;text-align:left;font-family:var(--sans);border-radius:8px}
+  .more-btn:hover{background:var(--accent-soft);color:var(--text)}
+  .sessions-more{display:none;flex-direction:column;gap:2px}
+  .sessions-more.open{display:flex}
+  .brand-row{display:flex;align-items:center}
+  .brand-row .brand{flex:1}
+  .plus-btn{border:none;background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--muted);font-size:18px;line-height:1}
+  .plus-btn:hover{background:var(--accent-soft);color:var(--text)}
+  .main-chat{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;font-weight:600;margin-bottom:14px}
+  .main-chat:hover{background:var(--accent-soft)}
+  .main-chat .dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--amber)}
+  .session-row{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;cursor:pointer;position:relative}
+  .session-row:hover{background:var(--accent-soft)}
+  .session-row.active{background:#fff;border:1px solid var(--border);font-weight:600;padding:7px 9px}
+  .session-row .ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .session-row .when{font-size:11px;color:var(--muted);opacity:0;flex:none}
+  .session-row:hover .when{opacity:1}
+  .dots{border:none;background:transparent;color:var(--muted);cursor:pointer;padding:1px 5px;border-radius:6px;opacity:0;font-size:14px;line-height:1;flex:none}
+  .session-row:hover .dots{opacity:1}
+  .dots:hover{background:#fff;color:var(--text)}
+  .pin-mark{color:var(--accent);display:none;flex:none}
+  .session-row.pinned .pin-mark{display:block}
+  .ctx-menu{position:absolute;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px rgba(43,38,32,.16);padding:6px;min-width:184px;z-index:60;display:none}
+  .ctx-menu.open{display:block}
+  .ctx-item{display:flex;gap:11px;align-items:center;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:14px}
+  .ctx-item:hover{background:var(--panel)}
+  .ctx-item.danger{color:#b23b2e}
+  .sidebar{position:relative}
+  .topic-head{display:flex;align-items:center;gap:7px;padding:12px 10px 5px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+  .topic-ic{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+  .topic-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .topic-head .cnt{margin-left:auto;font-weight:400}
+  .topic-head .chev{transition:transform .15s}
+  .topic.closed .topic-head .chev{transform:rotate(-90deg)}
+  .topic.closed .topic-body{display:none}
+  .sdot{width:7px;height:7px;border-radius:50%;flex:none}
+  .sdot.wait{background:var(--amber)}
+  .sdot.done{background:var(--green)}
+  .sdot.run{background:var(--accent)}
+  .palette-mask{position:fixed;inset:0;background:rgba(43,38,32,.28);display:none;z-index:100}
+  .palette-mask.open{display:block}
+  .palette{width:560px;max-width:92vw;margin:12vh auto 0;background:#fff;border-radius:16px;box-shadow:0 24px 64px rgba(43,38,32,.28);overflow:hidden}
+  .palette input{width:100%;border:none;outline:none;font:inherit;font-size:16px;padding:16px 18px;border-bottom:1px solid var(--border)}
+  .palette-results{max-height:46vh;overflow-y:auto;padding:8px}
+  .pal-group{font-size:11px;color:var(--muted);letter-spacing:.08em;padding:10px 10px 4px;text-transform:uppercase}
+  .pal-item{display:flex;gap:10px;align-items:baseline;padding:9px 10px;border-radius:9px;cursor:pointer}
+  .pal-item:hover,.pal-item.sel{background:var(--panel)}
+  .pal-item .pt{font-weight:600;white-space:nowrap}
+  .pal-item .ps{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pal-item .pk{margin-left:auto;font-size:11px;color:var(--muted);flex:none}
+  .palette-foot{border-top:1px solid var(--border);padding:8px 14px;font-size:11px;color:var(--muted);display:flex;gap:14px}
+  .spaces{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
+  .space-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer}
+  .space-row:hover{background:var(--accent-soft)}
+  .space-row.active{background:#fff;border:1px solid var(--border);font-weight:600;padding:6px 7px}
+  .space-row .ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side-foot{border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:10px}
+  .avatar{width:30px;height:30px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;position:relative}
+  .avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid var(--panel)}
+  .user-name{font-size:13px;font-weight:600}
+  .side-icons{margin-left:auto;display:flex;gap:2px}
+  .icon-btn{border:none;background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .icon-btn:hover{background:var(--accent-soft);color:var(--text)}
+
+  /* ---------- 中间对话区 ---------- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .chat-head{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border)}
+  .chat-head .title{font-family:var(--serif);font-size:17px;font-weight:600}
+  .head-btn{margin-left:auto;border:1px solid var(--border);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .head-btn:hover{color:var(--text)}
+  .toggle-btn{border:1px solid var(--border);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:13px;color:var(--muted)}
+  .toggle-btn:hover{color:var(--text)}
+  .chat{flex:1;overflow-y:auto;padding:32px 24px}
+  .chat-inner{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:24px;font-size:15px;line-height:1.75}
+  .msg-user{align-self:flex-end;background:var(--accent-soft);border-radius:16px;padding:12px 16px;max-width:78%}
+  .msg-ai p{margin:0 0 12px}
+  .msg-ai ul{margin:0 0 12px;padding-left:22px}
+  .msg-ai li{margin:4px 0}
+
+  .verified{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);cursor:pointer;margin:14px 0}
+  .verified .ok{color:var(--green);font-weight:700}
+  .verified .chev{float:right}
+  .verified-detail{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--panel);font-family:var(--mono);font-size:12px;line-height:1.8}
+  .verified.open .verified-detail{display:block}
+
+  .codeblock{background:#fff;border:1px solid var(--border);border-radius:12px;margin:14px 0;overflow:hidden}
+  .code-head{display:flex;align-items:center;padding:8px 14px;color:var(--muted);font-size:12px;font-family:var(--mono);border-bottom:1px solid var(--panel);background:var(--bg)}
+  .copy-btn{margin-left:auto;border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:7px;padding:3px 12px;cursor:pointer;font-size:12px;font-family:var(--sans)}
+  .copy-btn:hover{background:var(--panel);color:var(--text)}
+  .codeblock pre{margin:0;padding:4px 16px 16px;overflow-x:auto}
+  .codeblock code{font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--text)}
+  .tok-k{color:#bf5b34}.tok-s{color:#2e7d4f}.tok-c{color:#7a7264}
+
+  .artifact-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:12px 0;cursor:pointer}
+  .artifact-card:hover{border-color:var(--accent)}
+  .artifact-card .ic{color:var(--accent)}
+  .artifact-card .tt{font-size:14px;font-weight:600;line-height:1.4}
+  .artifact-card .mm{font-size:12px;color:var(--muted);margin-top:1px}
+  .artifact-card .go{margin-left:auto;color:var(--muted);flex:none}
+
+  /* 决策卡：只放摘要，全文进右栏 */
+  .approval{border:1px solid #e8d5ae;background:#fdf8ec;border-radius:16px;padding:18px;margin:14px 0}
+  .approval h4{margin:0 0 4px;font-family:var(--serif);font-size:16px}
+  .approval .note{font-size:13px;color:var(--muted)}
+  .approval .summary{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;margin:12px 0;line-height:1.8;cursor:pointer}
+  .approval .summary .more{color:var(--accent)}
+  .approval .actions{display:flex;gap:10px;align-items:center}
+  .btn{border-radius:10px;padding:9px 20px;border:1px solid var(--border);background:#fff;cursor:pointer;font:inherit}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.link{border:none;background:transparent;color:var(--muted);padding:9px 6px}
+  .btn.link:hover{color:var(--text)}
+
+  /* ---------- 计划坞 + 输入框 ---------- */
+  .composer{padding:16px 24px 22px}
+  .composer-wrap{max-width:680px;margin:0 auto}
+  .plandock{border:1px solid var(--border);border-bottom:none;border-radius:16px 16px 0 0;background:var(--panel);padding:9px 14px;cursor:pointer}
+  .plandock-head{display:flex;align-items:center;gap:10px;font-size:13px}
+  .plandock-tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+  .plandock-now{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plandock-count{color:var(--muted);font-size:12px}
+  .plandock-meter{width:64px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;flex:none}
+  .plandock-meter i{display:block;height:100%;background:var(--accent);width:75%}
+  .plandock-chev{color:var(--muted)}
+  .plandock-body{display:none;padding:10px 2px 4px}
+  .plandock.open .plandock-body{display:block}
+  .plandock-step{display:flex;gap:10px;align-items:baseline;padding:4px 0;font-size:13px}
+  .check{width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:11px;position:relative;top:3px;background:#fff}
+  .check.done{background:var(--green);border-color:var(--green);color:#fff}
+  .check.doing{border-color:var(--accent);color:var(--accent)}
+  .composer-inner{background:#fff;border:1px solid var(--border);border-radius:0 0 16px 16px;padding:12px 14px;box-shadow:0 2px 8px rgba(43,38,32,.06)}
+  .composer textarea{width:100%;border:none;resize:none;font:inherit;outline:none;background:transparent}
+  .composer-bar{display:flex;gap:4px;align-items:center;margin-top:8px}
+  .tool-btn{border:none;background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .tool-btn:hover{background:var(--panel);color:var(--text)}
+  .send{margin-left:auto;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+
+  @keyframes grad-flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  @keyframes grad-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .thinking-bar{height:3px;background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570,#f9ab78,#4285f4);background-size:300% 100%;animation:grad-flow 3s ease infinite;display:none}
+  .thinking-bar.on{display:block}
+  .composer-inner.thinking{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#4285f4,#9b72cb,#d96570,#f9ab78,#4285f4) border-box;background-size:100% 100%,300% 300%;animation:grad-flow 3s ease infinite;box-shadow:0 0 18px rgba(155,114,203,.25)}
+  .check.doing{animation:grad-pulse 1.6s ease infinite}
+  .thinking-label{display:none;font-size:12px;background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570,#f9ab78);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grad-flow 3s ease infinite;font-weight:600;margin-left:6px}
+  .thinking-label.on{display:inline}
+
+  /* ---------- 右侧多标签工作台 ---------- */
+  .panel{width:360px;flex:none;border-left:1px solid var(--border);background:var(--bg);display:flex;flex-direction:column;transition:width .2s ease}
+  .panel.collapsed{width:0;border-left:none;overflow:hidden}
+  .panel.collapsed>*{opacity:0;pointer-events:none}
+  .tabs{display:flex;align-items:center;gap:2px;padding:10px 10px 0;border-bottom:1px solid var(--border);overflow-x:auto}
+  .tab{border:1px solid transparent;border-bottom:none;background:transparent;border-radius:9px 9px 0 0;padding:7px 12px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:var(--sans)}
+  .tab.active{background:#fff;border-color:var(--border);color:var(--text);font-weight:600}
+  .panel-x{margin-left:auto;flex:none;border:1px solid var(--border);background:#fff;border-radius:8px;width:26px;height:26px;cursor:pointer;font-size:12px;color:var(--muted);line-height:1}
+  .panel-x:hover{color:var(--text)}
+  .tab-body{flex:1;overflow-y:auto;padding:18px 16px}
+  .tab-pane{display:none}
+  .tab-pane.active{display:block}
+  .panel h3{font-family:var(--serif);font-size:16px;margin:0 0 4px}
+  .panel .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
+  .card h4{margin:0 0 10px;font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .progress{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin:8px 0 16px}
+  .progress i{display:block;height:100%;background:var(--accent);width:75%}
+  .verify li{list-style:none;padding:5px 0;font-size:13px;display:flex;gap:8px}
+  .verify ul{margin:0;padding:0}
+  .pass{color:var(--green);font-weight:700}
+  .warn{color:var(--amber);font-weight:700}
+  .panel-quiet{font-size:12px;color:var(--muted);line-height:1.8}
+  .md-preview{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px 20px;font-size:14px;line-height:1.85}
+  .md-preview h1{font-family:var(--serif);font-size:20px;margin:0 0 4px}
+  .md-preview .date{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .md-preview h2{font-size:15px;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+  .md-preview p{margin:0 0 10px}
+  .md-preview ul{margin:0 0 10px;padding-left:20px}
+  .md-preview li{margin:3px 0}
+  .dash{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px}
+  .dash h1{font-family:var(--serif);font-size:18px;margin:0 0 2px}
+  .dash .date{color:var(--muted);font-size:12px;margin-bottom:16px}
+  .dash-total{font-size:28px;font-weight:700}
+  .dash-total small{font-size:12px;color:var(--muted);font-weight:400}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin:18px 0 6px}
+  .bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;opacity:.85}
+  .bar.today{opacity:1}
+  .bar-labels{display:flex;gap:8px;font-size:11px;color:var(--muted)}
+  .bar-labels span{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="brand-row"><div class="brand">Hatch</div><button class="plus-btn" title="新对话">＋</button></div>
+    <div class="cmdk" title="命令面板" onclick="openPalette()">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      搜索会话、产物、记忆<kbd>⌘K</kbd>
+    </div>
+    <div class="needs">
+      <div class="side-title">需要你</div>
+      <a class="needs-item">
+        <div class="t">发布公众号文章</div>
+        <div class="s">等待你批准 · 周报与发布</div>
+      </a>
+    </div>
+    <div class="main-chat">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      主对话<span class="dot" title="有待处理事项"></span>
+    </div>
+    <div class="sessions" id="sessions">
+      <div class="topic">
+        <div class="topic-head" onclick="this.parentElement.classList.toggle('closed')"><span class="topic-ic" style="background:#bf5b3422;color:#bf5b34"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/></svg></span>验证链<span class="cnt">4</span><span class="chev">▾</span></div>
+        <div class="topic-body">
+        <div class="session-item"><div class="session-row pinned"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">跨步骤验收条件设计（审查⑤）</span><span class="when">周二</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">factorial-v4 全量回归</span><span class="when">周三</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot wait"></span><span class="ttl">ToolBridge 验收</span><span class="when">上周</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          <button class="more-btn" onclick="toggleTopicMore(this)">显示更早 · 1 ▸</button>
+          <div class="sessions-more">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">Hatch 验证链实验</span><span class="when">两周前</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="topic">
+        <div class="topic-head" onclick="this.parentElement.classList.toggle('closed')"><span class="topic-ic" style="background:#b07d2b22;color:#b07d2b"><svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>公众号<span class="cnt">5</span><span class="chev">▾</span></div>
+        <div class="topic-body">
+        <div class="session-item"><div class="session-row active"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot wait"></span><span class="ttl">周报与发布</span><span class="when">今天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">流式语音复盘文</span><span class="when">昨天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">文章选题</span><span class="when">周日</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          <button class="more-btn" onclick="toggleTopicMore(this)">显示更早 · 2 ▸</button>
+          <div class="sessions-more">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">EP2 漫剧制作</span><span class="when">上周</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">公众号版式对比</span><span class="when">上周</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="topic">
+        <div class="topic-head" onclick="this.parentElement.classList.toggle('closed')"><span class="topic-ic" style="background:#2e7d4f22;color:#2e7d4f"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>桌面端<span class="cnt">3</span><span class="chev">▾</span></div>
+        <div class="topic-body">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot run"></span><span class="ttl">UI 视觉稿迭代</span><span class="when">今天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">AI Studio 原型审计</span><span class="when">今天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          <button class="more-btn" onclick="toggleTopicMore(this)">显示更早 · 1 ▸</button>
+          <div class="sessions-more">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">Deepgram 语音选项</span><span class="when">周六</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="topic">
+        <div class="topic-head" onclick="this.parentElement.classList.toggle('closed')"><span class="topic-ic" style="background:#5b7a9922;color:#5b7a99"><svg viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></span>学习<span class="cnt">3</span><span class="chev">▾</span></div>
+        <div class="topic-body">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot run"></span><span class="ttl">30u30 学习进度</span><span class="when">昨天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">科目一刷题</span><span class="when">上周</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          <button class="more-btn" onclick="toggleTopicMore(this)">显示更早 · 1 ▸</button>
+          <div class="sessions-more">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">流式语音复盘</span><span class="when">三周前</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="topic">
+        <div class="topic-head" onclick="this.parentElement.classList.toggle('closed')"><span class="topic-ic" style="background:#8a817222;color:#8a8172"><svg viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.4.8-4.5 2-1.1-1.2-2.8-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg></span>生活<span class="cnt">5</span><span class="chev">▾</span></div>
+        <div class="topic-body">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot run"></span><span class="ttl">降血脂饮食计划</span><span class="when">上周</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">每日 AI 消息速递</span><span class="when">昨天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          <button class="more-btn" onclick="toggleTopicMore(this)">显示更早 · 3 ▸</button>
+          <div class="sessions-more">
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">方案评审会安排</span><span class="when">今天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">给客户的报价邮件</span><span class="when">昨天</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+        <div class="session-item"><div class="session-row"><svg class="ic pin-mark" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg><span class="sdot done"></span><span class="ttl">Upwork 投单记录</span><span class="when">两周前</span><button class="dots" onclick="openMenu(event,this)" title="更多">···</button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="spaces">
+        <div class="side-title" style="display:flex;align-items:center">空间<button class="plus-btn" style="margin-left:auto;width:24px;height:24px;font-size:15px" title="新建空间">＋</button></div>
+      <div class="space-row" onclick="pickSpace(this)"><span class="topic-ic" style="background:#5b7a9922;color:#5b7a99"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><polyline points="9 14 11 16 15 12"/></svg></span><span class="ttl">科目一刷题</span></div>
+      <div class="space-row" onclick="pickSpace(this)"><span class="topic-ic" style="background:#b07d2b22;color:#b07d2b"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span><span class="ttl">实时金价看板</span></div>
+      <div class="space-row" onclick="pickSpace(this)"><span class="topic-ic" style="background:#8a817222;color:#8a8172"><svg viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></span><span class="ttl">祷告词</span></div>
+      <div class="space-row" onclick="pickSpace(this)"><span class="topic-ic" style="background:#2e7d4f22;color:#2e7d4f"><svg viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span><span class="ttl">英语口语听力计划</span></div>
+      </div>
+    </div>
+    <div class="ctx-menu" id="ctx-menu">
+      <div class="ctx-item" onclick="menuAction('pin')"><svg class="ic" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg>置顶</div>
+      <div class="ctx-item" onclick="menuAction('rename')"><svg class="ic" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>重命名</div>
+      <div class="ctx-item" onclick="menuAction('archive')"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>归档</div>
+      <div class="ctx-item danger" onclick="menuAction('delete')"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>删除</div>
+    </div>
+    <div class="side-foot">
+      <div class="avatar">M</div>
+      <div class="user-name">moses</div>
+      <div class="side-icons">
+        <button class="icon-btn" title="成果"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><line x1="12" y1="13" x2="12" y2="21"/></svg></button>
+        <button class="icon-btn" title="Hatch 的记忆"><svg class="ic" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></button>
+        <button class="icon-btn" title="设置"><svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="7" cy="17" r="2.2"/></svg></button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="chat-head">
+      <button class="toggle-btn" id="toggle-left" title="折叠/展开左侧栏">☰</button>
+      <div class="title">周报与发布</div>
+      <button class="head-btn" id="toggle-right" title="任务详情">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="10.5" y1="2.5" x2="10.5" y2="13.5"/></svg>
+      </button>
+    </div>
+    <div class="thinking-bar" id="thinking-bar"></div>
+
+    <div class="chat">
+      <div class="chat-inner">
+        <div class="msg-user">把这周工作整理成周报，token 用量做个看板，公众号那篇排版好，等我确认再发布。</div>
+
+        <div class="msg-ai">
+          <p>周报和看板都好了，要点三条：</p>
+          <ul>
+            <li><strong>验证链收官</strong>：factorial-v4 交付 112/112，原 8 次阻断全部恢复。</li>
+            <li><strong>桌面端 UI 定版方向</strong>：左栏只剩「需要你 + 会话」，卡片只留决策和产物两类。</li>
+            <li><strong>两篇公众号技术文备好</strong>，第一篇已排版，等你批准发布。</li>
+          </ul>
+
+          <div class="codeblock">
+            <div class="code-head"><span>count_tokens.py</span><button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+            <pre><code><span class="tok-c"># 按天统计 usage.log 里的 token 用量</span>
+<span class="tok-k">import</span> json, collections
+
+by_day = collections.Counter()
+<span class="tok-k">for</span> line <span class="tok-k">in</span> <span class="tok-k">open</span>(<span class="tok-s">"usage.log"</span>):
+    r = json.loads(line)
+    by_day[r[<span class="tok-s">"date"</span>]] += r[<span class="tok-s">"prompt"</span>] + r[<span class="tok-s">"completion"</span>]
+
+<span class="tok-k">for</span> day <span class="tok-k">in</span> <span class="tok-k">sorted</span>(by_day):
+    <span class="tok-k">print</span>(day, <span class="tok-k">f</span><span class="tok-s">"{by_day[day]/1e6:.2f}M"</span>)</code></pre>
+          </div>
+
+          <div class="verified" id="verified">
+            <span class="ok">✓</span> 周报已写入 · 脚本已试跑 · 看板已生成 · 文章已排版 — 都已回读验证
+            <span class="chev">▸</span>
+            <div class="verified-detail">
+              fs_write · weekly-2026-12-17.md · 2,148 字节 · 回读一致<br/>
+              exec · python3 count_tokens.py · 输出与看板一致<br/>
+              fs_write · token-dashboard.html · 6,302 字节 · 回读一致<br/>
+              fs_write · hatch-verification.html · 18,440 字节 · 回读一致
+            </div>
+          </div>
+
+          <div class="artifact-card" onclick="openTab('weekly')">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+            <div><div class="tt">周报 · 2026-12-17</div><div class="mm">Markdown · 2.1 KB · 已验证</div></div>
+            <div class="go">▸</div>
+          </div>
+
+          <div class="artifact-card" onclick="openTab('dash')">
+            <svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="19" y1="20" x2="19" y2="9"/></svg>
+            <div><div class="tt">Token 用量看板</div><div class="mm">HTML 页面 · 点开预览</div></div>
+            <div class="go">▸</div>
+          </div>
+
+          <div class="approval">
+            <h4>发布这篇文章到公众号？</h4>
+            <div class="note">发布后所有关注者可见。批准后发布的正是你看到的这一版。</div>
+            <div class="summary" onclick="openTab('article')">
+              《让 Agent 真正交付：Hatch 的验证链设计与实验》<br/>
+              约 4,700 字 · 9 节 · 含架构图 <span class="more">查看全文 ▸</span>
+            </div>
+            <div class="actions">
+              <button class="btn primary" onclick="this.textContent='已发布 ✓'">发布</button>
+              <button class="btn">拒绝</button>
+              <button class="btn link" onclick="openTab('article')">改一下</button>
+            </div>
+          </div>
+
+          <p>文章等你点头。发布后我会把发布结果读回来确认，再告诉你。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-wrap">
+        <div class="plandock" id="plandock" title="展开计划">
+          <div class="plandock-head">
+            <span class="plandock-tag">计划</span>
+            <span class="plandock-now">发布公众号文章（等你批准）</span>
+            <span class="plandock-count">3/4</span>
+            <span class="plandock-meter"><i></i></span>
+            <span class="plandock-chev">▸</span>
+          </div>
+          <div class="plandock-body">
+            <div class="plandock-step"><span class="check done">✓</span>整理本周工作，写周报</div>
+            <div class="plandock-step"><span class="check done">✓</span>写 token 统计脚本并试跑</div>
+            <div class="plandock-step"><span class="check done">✓</span>生成用量看板，排版公众号文章</div>
+            <div class="plandock-step"><span class="check doing">●</span>发布公众号文章（等你批准）</div>
+          </div>
+        </div>
+        <div class="composer-inner">
+          <textarea rows="2" placeholder="给 Hatch 发消息，@ 引用文件或记忆…"></textarea>
+          <div class="composer-bar">
+            <button class="tool-btn" title="附件"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14 9.2"/></svg></button>
+            <button class="tool-btn" title="图片"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></button>
+            <button class="tool-btn" title="语音"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+            <button class="tool-btn" title="引用文件或记忆"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></button>
+            <button class="tool-btn" id="demo-thinking" title="模拟思考（演示）"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></button>
+            <span class="thinking-label" id="thinking-label">Hatch 正在思考…</span>
+            <button class="send" title="发送">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel collapsed" id="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="detail" onclick="openTab('detail')">任务详情</button>
+      <button class="tab" data-tab="weekly" onclick="openTab('weekly')">周报.md</button>
+      <button class="tab" data-tab="dash" onclick="openTab('dash')">用量看板</button>
+      <button class="tab" data-tab="article" onclick="openTab('article')">公众号文</button>
+      <button class="panel-x" onclick="closePanel()" title="收起">✕</button>
+    </div>
+    <div class="tab-body">
+      <div class="tab-pane active" id="pane-detail">
+        <h3>任务详情</h3>
+        <div class="sub">周报与发布 · 3/4 步完成</div>
+        <div class="progress"><i></i></div>
+        <div class="card">
+          <h4>验收结果</h4>
+          <div class="verify"><ul>
+            <li><span class="pass">PASS</span> 周报内容与本周记录一致</li>
+            <li><span class="pass">PASS</span> 脚本试跑输出与用量日志一致</li>
+            <li><span class="pass">PASS</span> 文章排版与批准稿一致</li>
+            <li><span class="warn">WAIT</span> 文章未发布（待批准）</li>
+          </ul></div>
+        </div>
+        <div class="panel-quiet">
+          用到了记忆：公众号文用早期正文流式版式；结论先行。<br/>
+          运行：14 次模型调用 · 58,920 tokens · 约 ¥1.32
+        </div>
+      </div>
+      <div class="tab-pane" id="pane-weekly">
+        <div class="md-preview">
+          <h1>周报</h1>
+          <div class="date">2026 年 12 月 11 日 – 17 日</div>
+          <h2>本周完成</h2>
+          <ul>
+            <li>验证链 factorial-v4 全量回归：交付 112/112，原 8 次阻断全部恢复。</li>
+            <li>桌面端 UI 定版方向：左栏「需要你 + 会话」，卡片只留两类。</li>
+            <li>两篇公众号技术文备好，第一篇已排版待发布。</li>
+          </ul>
+          <h2>下周</h2>
+          <p>正式 heldout 与默认开启补救两个决定待定；桌面端按设计稿做进 React。</p>
+        </div>
+      </div>
+      <div class="tab-pane" id="pane-dash">
+        <div class="dash">
+          <h1>Token 用量</h1>
+          <div class="date">最近 7 天 · qwen4-max（18084 线）</div>
+          <div class="dash-total">9.86M <small>tokens · 约 ¥212（单价未核实）</small></div>
+          <div class="bars">
+            <div class="bar" style="height:38%"></div>
+            <div class="bar" style="height:52%"></div>
+            <div class="bar" style="height:44%"></div>
+            <div class="bar" style="height:71%"></div>
+            <div class="bar" style="height:63%"></div>
+            <div class="bar" style="height:100%"></div>
+            <div class="bar today" style="height:39%"></div>
+          </div>
+          <div class="bar-labels"><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>今天</span></div>
+        </div>
+      </div>
+      <div class="tab-pane" id="pane-article">
+        <div class="md-preview">
+          <h1>让 Agent 真正交付</h1>
+          <div class="date">Hatch 的验证链设计与实验 · 约 4,700 字</div>
+          <p>Agent 交付失败，多半不是模型不聪明，是 harness 没有把「做完」和「证明做对」分开。</p>
+          <h2>一、问题</h2>
+          <p>模型说做完了，不等于真的做完了。提交、付款、发送这类动作，状态必须来自执行记录，不来自模型自述。</p>
+          <h2>二、设计</h2>
+          <p>模型负责理解、规划和判断；系统负责提供事实、计算和保障边界。写后回读，PASS 必须引用写后观测。</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+
+  <div class="palette-mask" id="palette-mask" onclick="if(event.target===this)closePalette()">
+    <div class="palette">
+      <input id="palette-input" placeholder="搜会话、产物、记忆，或直接问 Hatch…" oninput="filterPalette(this.value)" />
+      <div class="palette-results" id="palette-results"></div>
+      <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>esc 关闭</span><span style="margin-left:auto">支持语义搜索：试试「验证链阻断」</span></div>
+    </div>
+  </div>
+</div>
+<script>
+  const sidebar=document.querySelector('.sidebar');
+  const panel=document.getElementById('panel');
+  if(window.innerWidth<760) sidebar.classList.add('collapsed');
+  document.getElementById('toggle-left').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
+  document.getElementById('toggle-right').addEventListener('click',()=>panel.classList.toggle('collapsed'));
+  document.getElementById('plandock').addEventListener('click',function(){this.classList.toggle('open');});
+  document.getElementById('verified').addEventListener('click',function(){this.classList.toggle('open');});
+  function toggleTopicMore(btn){
+    const box=btn.nextElementSibling;
+    const open=box.classList.toggle('open');
+    const n=box.querySelectorAll('.session-item').length;
+    btn.textContent=open?'收起更早 ▾':'显示更早 · '+n+' ▸';
+  }
+  let menuRow=null;
+  function openMenu(e,btn){
+    e.stopPropagation();
+    menuRow=btn.closest('.session-row');
+    const menu=document.getElementById('ctx-menu');
+    const sb=sidebar.getBoundingClientRect();
+    const r=btn.getBoundingClientRect();
+    menu.style.left=Math.min(r.left-sb.left, sb.width-196)+'px';
+    menu.style.top=(r.bottom-sb.top+4)+'px';
+    menu.classList.add('open');
+  }
+  function menuAction(act){
+    const menu=document.getElementById('ctx-menu');
+    menu.classList.remove('open');
+    if(!menuRow) return;
+    if(act==='pin') menuRow.classList.toggle('pinned');
+    if(act==='archive'||act==='delete') menuRow.remove();
+    menuRow=null;
+  }
+  document.addEventListener('click',e=>{
+    const menu=document.getElementById('ctx-menu');
+    if(menu.classList.contains('open')&&!menu.contains(e.target)) menu.classList.remove('open');
+  });
+  function closePanel(){panel.classList.add('collapsed');}
+  function openTab(name){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+    document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));
+    panel.classList.remove('collapsed');
+  }
+  function copyCode(btn){
+    const code=btn.closest('.codeblock').querySelector('code').innerText;
+    btn.textContent='已复制 ✓';
+    setTimeout(()=>btn.textContent='复制',1600);
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).catch(()=>{});
+    }
+  }
+  const composerInner=document.querySelector('.composer-inner');
+  const thinkingBar=document.getElementById('thinking-bar');
+  const thinkingLabel=document.getElementById('thinking-label');
+  function setThinking(on){
+    composerInner.classList.toggle('thinking',on);
+    thinkingBar.classList.toggle('on',on);
+    thinkingLabel.classList.toggle('on',on);
+  }
+  const palData=[
+    ['会话','factorial-v4 全量回归','交付 112/112，原 8 次阻断全部恢复','验证链'],
+    ['会话','跨步骤验收条件设计（审查⑤）','L2 Enforce、L3 Observe，待正式 heldout','验证链'],
+    ['会话','周报与发布','文章排版好，待批准发布','公众号'],
+    ['会话','UI 视觉稿迭代','左栏需要你+会话，i18n 跟随系统','桌面端'],
+    ['产物','weekly-2026-12-17.md','周报 · 已验证','产物'],
+    ['产物','token-dashboard.html','用量看板 · 已验证','产物'],
+    ['产物','hatch-verification.html','公众号文 · 待发布','产物'],
+    ['记忆','评审会常驻参会人','李雷、韩梅梅；评审会默认 1 小时','记忆'],
+    ['记忆','公众号版式标准','早期正文流式版式，结论先行','记忆'],
+    ['命令','新建会话','⌘N','命令'],
+    ['命令','打开任务详情','⌘.','命令'],
+  ];
+  function renderPalette(list){
+    const box=document.getElementById('palette-results');
+    let html='',last='';
+    list.forEach(it=>{
+      if(it[0]!==last){html+='<div class="pal-group">'+it[0]+'</div>';last=it[0];}
+      html+='<div class="pal-item"><span class="pt">'+it[1]+'</span><span class="ps">'+it[2]+'</span><span class="pk">'+it[3]+'</span></div>';
+    });
+    box.innerHTML=html||'<div class="pal-group">没有找到，换个说法试试，或直接问 Hatch</div>';
+  }
+  function filterPalette(q){
+    q=q.trim();
+    renderPalette(q?palData.filter(it=>(it[1]+it[2]+it[3]).includes(q)):palData);
+  }
+  function openPalette(){
+    document.getElementById('palette-mask').classList.add('open');
+    renderPalette(palData);
+    setTimeout(()=>document.getElementById('palette-input').focus(),30);
+  }
+  function closePalette(){document.getElementById('palette-mask').classList.remove('open');}
+  document.addEventListener('keydown',e=>{
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();}
+    if(e.key==='Escape')closePalette();
+  });
+  function pickSpace(el){
+    document.querySelectorAll('.space-row').forEach(r=>r.classList.remove('active'));
+    el.classList.add('active');
+  }
+  let thinking=false;
+  document.getElementById('demo-thinking').addEventListener('click',()=>{thinking=!thinking;setThinking(thinking);});
+</script>
+</body>
+</html>

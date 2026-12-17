@@ -10,6 +10,7 @@ declare global {
     hatch?: {
       apiBase: () => Promise<string>;
       platform: string;
+      locale?: () => Promise<string>;
     };
   }
 }
@@ -127,4 +128,180 @@ export async function sendMessageStreaming(
       }
     }
   }
+}
+
+export interface DaemonSession {
+  topic?: string | null;
+  id: string;
+  title: string;
+  created_at: string;
+  messages: number;
+}
+
+export async function listSessions(limit = 50): Promise<DaemonSession[]> {
+  const r = await request<{ sessions: DaemonSession[] }>(`/v1/sessions?limit=${limit}`);
+  return r.sessions ?? [];
+}
+
+export interface DaemonHistoryMessage {
+  seq: number;
+  message: {
+    role: string;
+    content: Array<{ type?: string; text?: string }> | string;
+  };
+}
+
+export async function getSessionHistory(
+  id: string,
+): Promise<{ summary: string | null; messages: DaemonHistoryMessage[] }> {
+  return request(`/v1/sessions/${id}`);
+}
+
+export async function renameSession(id: string, title: string): Promise<void> {
+  await request(`/v1/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  await request(`/v1/sessions/${id}`, { method: "DELETE" });
+}
+
+export interface DaemonArtifact {
+  id: string;
+  title: string;
+  kind: string;
+  created_at: string;
+  latest_version: number;
+  shared: boolean;
+  delivered: boolean;
+  content?: string;
+}
+
+export async function listArtifacts(limit = 100): Promise<DaemonArtifact[]> {
+  const r = await request<{ artifacts: DaemonArtifact[] }>(`/v1/artifacts?limit=${limit}`);
+  return r.artifacts ?? [];
+}
+
+export async function getArtifact(id: string): Promise<DaemonArtifact> {
+  return request<DaemonArtifact>(`/v1/artifacts/${id}`);
+}
+
+export async function listPendingApprovals(): Promise<Approval[]> {
+  const r = await request<{ approvals: Approval[] }>("/v1/approvals");
+  return r.approvals ?? [];
+}
+
+export interface UsageTotals {
+  calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  estimated_cost?: number;
+  currency?: string;
+}
+
+export async function getUsage(): Promise<UsageTotals> {
+  return request<UsageTotals>("/v1/inference/usage");
+}
+
+export interface MemoryClaim {
+  id?: string;
+  subject?: string;
+  text?: string;
+  score?: number;
+  [k: string]: unknown;
+}
+
+export async function searchMemory(q: string): Promise<MemoryClaim[]> {
+  const r = await request<{ results: MemoryClaim[] }>(
+    `/v1/memory/search?q=${encodeURIComponent(q)}&k=20`,
+  );
+  return r.results ?? [];
+}
+
+export async function listPeople(): Promise<unknown> {
+  return request("/v1/memory/people");
+}
+
+export interface ConnectorInfo {
+  name?: string;
+  [k: string]: unknown;
+}
+
+export async function listConnectors(): Promise<ConnectorInfo[]> {
+  const r = await request<{ connectors: ConnectorInfo[] }>("/v1/connectors");
+  return r.connectors ?? [];
+}
+
+export async function deleteArtifact(id: string): Promise<void> {
+  await request(`/v1/artifacts/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function setSessionTopic(id: string, topic: string | null): Promise<void> {
+  await request(`/v1/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ topic }),
+  });
+}
+
+export interface GoalInfo { id: string; title: string; status: string; attention?: string }
+export interface FeedInfo { id: string; title: string; content: string; created_at?: string }
+export interface IdeaInfo { id: string; text: string; source?: string; status?: string }
+
+export async function listGoals(): Promise<GoalInfo[]> {
+  const r = await request<{ goals: GoalInfo[] }>("/v1/goals?all=true");
+  return r.goals ?? [];
+}
+export async function createGoal(title: string): Promise<GoalInfo> {
+  return request<GoalInfo>("/v1/goals", { method: "POST", body: JSON.stringify({ title }) });
+}
+export async function listFeed(): Promise<FeedInfo[]> {
+  const r = await request<{ feed: FeedInfo[] }>("/v1/feed?limit=20");
+  return r.feed ?? [];
+}
+export async function listIdeas(): Promise<IdeaInfo[]> {
+  const r = await request<{ ideas: IdeaInfo[] }>("/v1/ideas?limit=20");
+  return r.ideas ?? [];
+}
+
+export async function shareArtifact(id: string): Promise<{ shared?: boolean; approval_id?: string }> {
+  return request(`/v1/artifacts/${encodeURIComponent(id)}/share`, { method: "POST", body: "{}" });
+}
+export async function listShares(id: string): Promise<{ id: string; revoked: boolean }[]> {
+  const r = await request<{ shares: { id: string; revoked: boolean }[] }>(
+    `/v1/artifacts/${encodeURIComponent(id)}/shares`,
+  );
+  return r.shares ?? [];
+}
+export async function shareUrl(shareId: string): Promise<string> {
+  return `${await apiBase()}/v1/shared/${shareId}`;
+}
+
+export interface JobInfo {
+  id: string; name: string; kind: string; schedule: string; enabled: boolean;
+  next_run_at?: string | null; [k: string]: unknown;
+}
+export async function listJobs(): Promise<JobInfo[]> {
+  const r = await request<{ jobs: JobInfo[] }>("/v1/jobs");
+  return r.jobs ?? [];
+}
+export async function patchJob(id: string, patch: Record<string, unknown>): Promise<void> {
+  await request(`/v1/jobs/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+export async function runJob(id: string): Promise<void> {
+  await request(`/v1/jobs/${encodeURIComponent(id)}/run`, { method: "POST", body: "{}" });
+}
+export async function deleteJob(id: string): Promise<void> {
+  await request(`/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+export interface JobRunInfo {
+  id: string; trigger: string; started_at: string;
+  finished_at?: string | null; status: string; summary?: string; error?: string;
+}
+export async function listJobRuns(id: string): Promise<JobRunInfo[]> {
+  const r = await request<{ runs: JobRunInfo[] }>(
+    `/v1/jobs/${encodeURIComponent(id)}/runs?limit=10`,
+  );
+  return r.runs ?? [];
 }
