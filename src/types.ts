@@ -95,7 +95,16 @@ export type ChatItem =
   | { kind: "artifact"; id: string; artifactId: string }
   | { kind: "notice"; id: string; text: string };
 
+export type BlockedKind = "approval" | "login" | "missing_info" | "paused" | "children" | "verification";
+export type TaskState = "queued" | "running" | "waiting" | "blocked" | "done" | "failed" | "cancelled";
+
 export interface SessionDetail {
+  goal?: string;
+  planVersion?: number;
+  taskState?: TaskState;
+  blockedKind?: BlockedKind;
+  partialFailure?: string;
+  unknownResult?: boolean;
   items: ChatItem[];
   plan?: Plan;
   acceptance: AcceptanceItem[];

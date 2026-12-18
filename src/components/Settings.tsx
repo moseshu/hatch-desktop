@@ -12,6 +12,7 @@ interface Props {
   onClose: () => void;
   onOpenMemory: () => void;
   onOpenConnectors: () => void;
+  usage?: { calls: number; tokens: number; costYuan: number } | null;
 }
 
 function persisted<T>(key: string, fallback: T): [T, (v: T) => void] {
@@ -46,7 +47,7 @@ interface Row {
  * right side is label + one-line hint + control on the right.
  * Search matches rows across every category.
  */
-export function SettingsPage({ online, apiBase, onSaveToken, onClose, onOpenMemory, onOpenConnectors }: Props) {
+export function SettingsPage({ online, apiBase, onSaveToken, onClose, onOpenMemory, onOpenConnectors, usage }: Props) {
   const { t, pref, setPref } = useI18n();
   const [pane, setPane] = useState<Pane>("general");
   const [langPicker, setLangPicker] = useState(false);
@@ -251,6 +252,11 @@ onClick={onOpenConnectors}
       },
     ],
     privacy: [
+      { title: t("settings2.devices"), hint: t("settings2.devicesHint"), control: <span className="pill amber">{t("settings2.notReady")}</span> },
+      { title: t("settings2.usageQuota"), hint: t("settings2.usageHint"),
+        control: <span className="val">{usage ? `${usage.calls} · ${usage.tokens} tokens · ¥${usage.costYuan.toFixed(2)}` : "—"}</span> },
+      { title: t("settings2.memoryFix"), hint: t("settings2.memoryFixHint"),
+        control: <button className="btn" onClick={onOpenMemory}>{t("settings.openMemory")}</button> },
       { title: t("settings.dataLocation"), control: <span className="val mono">~/workspace</span> },
       {
         title: t("settings.export"),

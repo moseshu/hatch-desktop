@@ -28,6 +28,9 @@ interface Props {
   onOpenArtifacts: () => void;
   onOpenMemory: () => void;
   onOpenDiscover: () => void;
+  onOpenHome: () => void;
+  onOpenInbox: () => void;
+  view: string;
   onSessionAction: (id: string, action: "pin" | "rename" | "archive" | "delete" | `topic:${string}`) => void;
 }
 
@@ -118,6 +121,14 @@ export function Sidebar(p: Props) {
         <Icon name="search" size={15} />
         <span>{t("sidebar.search")}</span>
         <kbd>⌘K</kbd>
+      </button>
+
+      <button className={`main-chat${p.view === "home" ? " active" : ""}`} onClick={p.onOpenHome}>
+        <Icon name="box" size={16} /><span>{t("nav.home")}</span>
+      </button>
+      <button className={`main-chat${p.view === "inbox" ? " active" : ""}`} onClick={p.onOpenInbox}>
+        <Icon name="clipboard" size={16} /><span>{t("nav.inbox")}</span>
+        {p.pending.length > 0 && <span className="amber-dot" />}
       </button>
 
       {p.pending.length > 0 && (

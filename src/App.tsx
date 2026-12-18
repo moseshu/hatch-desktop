@@ -14,6 +14,10 @@ import {
   listPendingApprovals,
   getUsage,
   listSessions,
+  listQuestions,
+  listTasks,
+  listGoals,
+  listFeed,
   renameSession,
   setSessionTopic,
   sendMessageStreaming,
@@ -24,6 +28,7 @@ import { LibraryPage } from "./components/Library";
 import { Dialog, type DialogSpec } from "./components/Dialog";
 import { MemoryPage } from "./components/Memory";
 import { DiscoverPage } from "./components/Discover";
+import { HomePage, InboxPage, Onboarding, type InboxData } from "./components/Home";
 import { Composer } from "./components/Composer";
 import { Icon } from "./components/icons";
 import { Palette, type PaletteAction } from "./components/Palette";
@@ -85,8 +90,8 @@ export default function App() {
     () => localStorage.getItem("hatch_active_session") ?? "s-weekly",
   );
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
-  const [view, setView] = useState<"chat" | "settings" | "library" | "memory" | "discover" | "connectors">("chat");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [view, setView] = useState<"home" | "inbox" | "chat" | "settings" | "library" | "memory" | "discover" | "connectors">("home");
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -96,6 +101,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<{ calls: number; tokens: number; costYuan: number } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [inbox, setInbox] = useState<InboxData>({ approvals: [], questions: [], tasks: [], goals: [], feed: [] });
+  const [onboard, setOnboard] = useState(() => !localStorage.getItem("hatch_onboarded"));
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => saveData(data), [data]);
@@ -213,6 +220,20 @@ export default function App() {
       }
     })();
   }, [online]);
+
+  useEffect(() => {
+    if (!online) return;
+    void (async () => {
+      const [approvals, questions, tasks, goals, feed] = await Promise.all([
+        listPendingApprovals().catch(() => []),
+        listQuestions().catch(() => []),
+        listTasks().catch(() => []),
+        listGoals().catch(() => []),
+        listFeed().catch(() => []),
+      ]);
+      setInbox({ approvals, questions, tasks, goals, feed });
+    })();
+  }, [online, view]);
 
   const activeSession =
     data.sessions.find((s) => s.id === activeId) ?? data.sessions[0];
@@ -449,7 +470,7 @@ export default function App() {
     let assistantText = "";
     try {
       const daemonId = await ensureDaemonSession(sessionId);
-      await sendMessageStreaming(daemonId, text, (e) => {
+      await sendMessageStreaming(daemonId, text, uid("cm"), (e) => {
         const d = asRecord(e.data);
         if (e.event === "message") {
           assistantText += typeof e.data === "string" ? e.data : String(d.delta ?? d.text ?? "");
@@ -531,7 +552,7 @@ export default function App() {
       appendItem(sessionId, {
         kind: "notice",
         id: uid("n"),
-        text: t("chat.requestFailed", { error: String(err) }),
+        text: `${t("chat.requestFailed", { error: String(err) })} ${t("chat2.checkBeforeRetry")}`,
       });
     } finally {
       setBusy(false);
@@ -555,8 +576,8 @@ export default function App() {
     });
   }
 
-  async function decide(itemId: string, approvalId: string, ok: boolean) {
-    const sessionId = activeSession.id;
+  async function decide(itemId: string, approvalId: string, ok: boolean, fromSession?: string) {
+    const sessionId = fromSession ?? activeSession.id;
     try {
       if (approvalId) {
         if (ok) await approveApproval(approvalId);
@@ -591,6 +612,10 @@ export default function App() {
         sessions: prev.sessions.map((x) =>
           x.id === sessionId ? { ...x, status: "done" as const } : x,
         ),
+      }));
+      setInbox((prev) => ({
+        ...prev,
+        approvals: prev.approvals.filter((a) => a.id !== approvalId),
       }));
     } catch (err) {
       appendItem(sessionId, {
@@ -693,6 +718,7 @@ export default function App() {
           onClose={() => setView("chat")}
           onOpenMemory={() => setView("memory")}
           onOpenConnectors={() => setView("connectors")}
+          usage={usage}
         />
       ) : (
         <>
@@ -716,6 +742,9 @@ export default function App() {
           onOpenArtifacts={() => setView("library")}
           onOpenMemory={() => setView("memory")}
           onOpenDiscover={() => setView("discover")}
+          onOpenHome={() => { setActiveSpaceId(null); setView("home"); }}
+          onOpenInbox={() => { setActiveSpaceId(null); setView("inbox"); }}
+          view={view}
           onSessionAction={sessionAction}
         />
       )}
@@ -730,7 +759,7 @@ export default function App() {
             <Icon name="sidebar" size={17} />
           </button>
           <div className="topbar-title">
-            {activeSpace
+            {view === "home" ? t("nav.home") : view === "inbox" ? t("nav.inbox") : activeSpace
                 ? activeSpace.name
                 : activeSession.id === data.mainSessionId
                   ? t("sidebar.mainChat")
@@ -746,7 +775,19 @@ export default function App() {
         </header>
         {busy && <div className="thinking-bar" />}
 
-        {activeSpace ? (
+        {view === "home" ? (
+          <HomePage data={data} inbox={inbox} online={online}
+            onOpenInbox={() => setView("inbox")}
+            onSelectSession={selectSession}
+            onSelectSpace={(id) => { setActiveSpaceId(id); setView("chat"); }} />
+        ) : view === "inbox" ? (
+          <InboxPage inbox={inbox}
+            localApprovals={Object.entries(data.details).flatMap(([sid, d]) =>
+              d.items.flatMap((i) => i.kind === "approval" && !i.decided && !inbox.approvals.some((a) => a.id === i.approvalId)
+                ? [{ sessionId: sid, itemId: i.id, approvalId: i.approvalId, title: i.title, summary: i.summary }] : []))}
+            onDecide={async (sid, itemId, approvalId, ok) => { await decide(itemId, approvalId, ok, sid || undefined); }}
+            onSelectSession={selectSession} />
+        ) : activeSpace ? (
           <main className="space-view">
             {activeSpace.html ? (
               <iframe
@@ -817,6 +858,13 @@ export default function App() {
         </>
       )}
 
+      <nav className="bottom-nav">
+        <button className={view === "home" ? "sel" : ""} onClick={() => setView("home")}>{t("nav.home")}</button>
+        <button className={view === "chat" ? "sel" : ""} onClick={() => selectSession(data.mainSessionId)}>{t("nav.chat")}</button>
+        <button className={view === "inbox" ? "sel" : ""} onClick={() => setView("inbox")}>{t("nav.tasks")}{pending.length > 0 ? ` · ${pending.length}` : ""}</button>
+        <button className={view === "settings" ? "sel" : ""} onClick={() => setView("settings")}>{t("nav.me")}</button>
+      </nav>
+      {onboard && <Onboarding online={online} onDone={() => setOnboard(false)} />}
       {dialog && <Dialog spec={dialog} onClose={() => setDialog(null)} />}
       {paletteOpen && (
         <Palette data={data} onClose={() => setPaletteOpen(false)} onAction={paletteAction} />

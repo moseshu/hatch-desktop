@@ -88,6 +88,7 @@ export interface TurnEvent {
 export async function sendMessageStreaming(
   sessionId: string,
   text: string,
+  clientMessageId: string,
   onEvent: (e: TurnEvent) => void,
 ): Promise<void> {
   const base = await apiBase();
@@ -100,7 +101,7 @@ export async function sendMessageStreaming(
   const res = await fetch(`${base}/v1/sessions/${sessionId}/messages`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, client_message_id: clientMessageId }),
   });
   if (!res.ok || !res.body) throw new Error(`${res.status} ${await res.text()}`);
 
@@ -304,4 +305,16 @@ export async function listJobRuns(id: string): Promise<JobRunInfo[]> {
     `/v1/jobs/${encodeURIComponent(id)}/runs?limit=10`,
   );
   return r.runs ?? [];
+}
+
+export interface QuestionInfo { id: string; [k: string]: unknown }
+/** Probe: questions endpoint may not exist yet; caller catches. */
+export async function listQuestions(): Promise<QuestionInfo[]> {
+  const r = await request<{ questions: QuestionInfo[] }>("/v1/questions");
+  return r.questions ?? [];
+}
+export interface TaskInfo { id: string; status?: string; blocked_kind?: string; [k: string]: unknown }
+export async function listTasks(): Promise<TaskInfo[]> {
+  const r = await request<{ tasks: TaskInfo[] }>("/v1/tasks?limit=50");
+  return r.tasks ?? [];
 }
