@@ -47,13 +47,33 @@
   height: 46px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 12px;
+  gap: 6px;
+  padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
   flex: none;
 }
+.panel-tabs-scroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.panel-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+.panel-tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid var(--border);
+}
 .panel-tab {
+  flex: none;
   border: 1px solid transparent;
   background: transparent;
   border-radius: 8px;

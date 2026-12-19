@@ -71,32 +71,36 @@ export function RightPanel({
         style={fullscreen ? undefined : { width }}
       >
         <div className="panel-tabs">
-          <button
-            className={`panel-tab${tab === null ? " sel" : ""}`}
-            onClick={() => onTab(null)}
-          >
-            {t("panel.taskDetail")}
-          </button>
-          {sessionArtifacts.map((a) => (
+          <div className="panel-tabs-scroll">
             <button
-              key={a.id}
-              className={`panel-tab${tab === a.id ? " sel" : ""}`}
-              onClick={() => onTab(a.id)}
-              title={a.title}
+              className={`panel-tab${tab === null ? " sel" : ""}`}
+              onClick={() => onTab(null)}
             >
-              {a.title}
+              {t("panel.taskDetail")}
             </button>
-          ))}
-          <button
-            className="icon-btn"
-            title={fullscreen ? t("panel.exitFullscreen") : t("panel.fullscreen")}
-            onClick={() => setFullscreen((f) => !f)}
-          >
-            {fullscreen ? "⤡" : "⤢"}
-          </button>
-          <button className="icon-btn panel-close" title={t("panel.close")} onClick={onClose}>
-            ✕
-          </button>
+            {sessionArtifacts.map((a) => (
+              <button
+                key={a.id}
+                className={`panel-tab${tab === a.id ? " sel" : ""}`}
+                onClick={() => onTab(a.id)}
+                title={a.title}
+              >
+                {a.title}
+              </button>
+            ))}
+          </div>
+          <div className="panel-tabs-actions">
+            <button
+              className="icon-btn"
+              title={fullscreen ? t("panel.exitFullscreen") : t("panel.fullscreen")}
+              onClick={() => setFullscreen((f) => !f)}
+            >
+              {fullscreen ? "⤡" : "⤢"}
+            </button>
+            <button className="icon-btn panel-close" title={t("panel.close")} onClick={onClose}>
+              ✕
+            </button>
+          </div>
         </div>
 
         {active ? (
