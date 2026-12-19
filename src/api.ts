@@ -90,6 +90,7 @@ export async function sendMessageStreaming(
   text: string,
   clientMessageId: string,
   onEvent: (e: TurnEvent) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const base = await apiBase();
   const headers: Record<string, string> = {
@@ -102,6 +103,7 @@ export async function sendMessageStreaming(
     method: "POST",
     headers,
     body: JSON.stringify({ text, client_message_id: clientMessageId }),
+    signal,
   });
   if (!res.ok || !res.body) throw new Error(`${res.status} ${await res.text()}`);
 

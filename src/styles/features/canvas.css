@@ -1,0 +1,219 @@
+/* Resizable right artifact reading canvas & delivery panel */
+.canvas-resizer {
+  width: 5px;
+  cursor: col-resize;
+  background: transparent;
+  flex: none;
+  position: relative;
+  z-index: 12;
+  transition: background 0.15s var(--ease);
+}
+.canvas-resizer:hover,
+.canvas-resizer.dragging {
+  background: var(--accent-glow);
+}
+
+.right-panel {
+  flex: none;
+  min-width: 340px;
+  max-width: 68vw;
+  border-inline-start: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transition: width 0.22s var(--ease);
+}
+.right-panel.dragging {
+  transition: none;
+}
+.right-panel.fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  max-width: 100vw;
+  z-index: 50;
+  border-inline-start: none;
+  background: var(--card);
+}
+.right-panel.fullscreen .panel-body {
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 36px 28px;
+}
+
+.panel-tabs {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex: none;
+}
+.panel-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.panel-tab:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.panel-tab.sel {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+}
+.panel-close {
+  margin-inline-start: auto;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 24px;
+  min-height: 0;
+}
+.back-link {
+  padding-inline-start: 0;
+  margin-bottom: 8px;
+}
+.preview-title {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.preview-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 14px;
+}
+.preview-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-meter {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.panel-meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.3s var(--ease);
+}
+
+.acceptance-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.card-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+.card-title.section {
+  margin-top: 4px;
+}
+.acceptance-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.acceptance-row + .acceptance-row {
+  border-top: 1px solid var(--border);
+}
+.acceptance-state {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+  width: 38px;
+}
+.acceptance-state.pass {
+  color: var(--green);
+}
+.acceptance-state.wait {
+  color: var(--amber);
+}
+.acceptance-state.fail {
+  color: var(--red);
+}
+.acceptance-text {
+  flex: 1;
+  line-height: 1.6;
+}
+.acceptance-evidence {
+  font-size: 11px;
+  color: var(--muted);
+  flex: none;
+}
+
+.quiet-zone {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.9;
+}
+
+.html-preview {
+  width: 100%;
+  height: 480px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.html-preview.full {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+.image-preview {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.plain-preview {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.space-view {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.space-view .empty {
+  margin: auto;
+}

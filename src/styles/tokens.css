@@ -1,0 +1,42 @@
+/* Hatch Desktop — Luminous Precision Design Tokens (Light-only High-Tech) */
+:root {
+  --bg: #f7f8fb;
+  --panel: #eff2f7;
+  --sidebar: rgba(242, 245, 250, 0.80);
+  --card: #ffffff;
+  --border: rgba(22, 25, 34, 0.08);
+  --border-strong: rgba(22, 25, 34, 0.14);
+
+  --text: #161922;
+  --text-soft: #4e5566;
+  --muted: #8790a3;
+
+  --accent: #3b66f5;
+  --accent-hover: #2952e3;
+  --accent-soft: rgba(59, 102, 245, 0.08);
+  --accent-glow: rgba(59, 102, 245, 0.18);
+  --cyan-glow: rgba(14, 165, 233, 0.06);
+
+  --green: #0d9488;
+  --green-soft: rgba(16, 185, 129, 0.10);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.10);
+  --red: #dc2626;
+
+  --approval-bg: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+  --approval-border: rgba(59, 102, 245, 0.22);
+  --bubble-user: #eef2ff;
+
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-sm: 0 1px 2px rgba(22, 25, 34, 0.04), var(--specular);
+  --shadow-md: 0 10px 30px rgba(22, 25, 34, 0.06), var(--specular);
+  --shadow-lg: 0 24px 64px rgba(22, 25, 34, 0.14), var(--specular);
+
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+  --serif: var(--display);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sidebar-w: 256px;
+}

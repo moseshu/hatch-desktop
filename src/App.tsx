@@ -2,11 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   apiBase,
   approveApproval,
-  createSession,
   deleteArtifact,
   deleteSession,
   denyApproval,
-  getApproval,
   getArtifact,
   getSessionHistory,
   health,
@@ -20,7 +18,6 @@ import {
   listFeed,
   renameSession,
   setSessionTopic,
-  sendMessageStreaming,
   setToken,
 } from "./api";
 import { ChatItems } from "./components/Chat";
@@ -35,9 +32,13 @@ import { Palette, type PaletteAction } from "./components/Palette";
 import { RightPanel } from "./components/RightPanel";
 import { SettingsPage } from "./components/Settings";
 import { Sidebar, type PendingItem } from "./components/Sidebar";
+import { Toast, useToast } from "./components/Toast";
+import { useChatStream } from "./hooks/useChatStream";
+import { useLayoutGuard } from "./hooks/useLayoutGuard";
+import { useShortcuts } from "./hooks/useShortcuts";
 import { useI18n } from "./i18n";
 import { loadData, saveData, uid } from "./store";
-import type { AppData, ArtifactKind, ChatItem, PlanStep, SessionDetail, ToolStep } from "./types";
+import type { AppData, ArtifactKind, ChatItem, SessionDetail } from "./types";
 
 const EMPTY_DETAIL: SessionDetail = {
   items: [],
@@ -45,10 +46,6 @@ const EMPTY_DETAIL: SessionDetail = {
   artifactIds: [],
   usedMemory: [],
 };
-
-function asRecord(data: unknown): Record<string, unknown> {
-  return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
-}
 
 function pretty(data: unknown): string {
   if (typeof data === "string") return data;
@@ -69,20 +66,6 @@ function uiArtifactKind(kind: string): ArtifactKind {
   return "md";
 }
 
-/** Parse the daemon's rendered todo list (✓ done / ▶ doing / ○ pending). */
-function parseTodo(detail: string): PlanStep[] {
-  const steps: PlanStep[] = [];
-  for (const line of detail.split("\n")) {
-    const m = line.match(/^\s*([✓✔▶●○])\s+(.+)$/);
-    if (!m) continue;
-    steps.push({
-      text: m[2].trim(),
-      state: m[1] === "✓" || m[1] === "✔" ? "done" : m[1] === "○" ? "todo" : "doing",
-    });
-  }
-  return steps;
-}
-
 export default function App() {
   const { t } = useI18n();
   const [data, setData] = useState<AppData>(() => loadData());
@@ -91,19 +74,19 @@ export default function App() {
   );
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
   const [view, setView] = useState<"home" | "inbox" | "chat" | "settings" | "library" | "memory" | "discover" | "connectors">("home");
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const layout = useLayoutGuard();
   const [panelTab, setPanelTab] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [base, setBase] = useState("http://127.0.0.1:8787");
-  const [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<{ calls: number; tokens: number; costYuan: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const [inbox, setInbox] = useState<InboxData>({ approvals: [], questions: [], tasks: [], goals: [], feed: [] });
   const [onboard, setOnboard] = useState(() => !localStorage.getItem("hatch_onboarded"));
+  const toast = useToast();
   const bottomRef = useRef<HTMLDivElement>(null);
+  const platform = window.hatch?.platform ?? "web";
 
   useEffect(() => saveData(data), [data]);
   useEffect(() => localStorage.setItem("hatch_active_session", activeId), [activeId]);
@@ -423,158 +406,15 @@ export default function App() {
     }
   }
 
-  async function ensureDaemonSession(sessionId: string): Promise<string> {
-    const existing = data.sessions.find((s) => s.id === sessionId)?.daemonSessionId;
-    if (existing) return existing;
-    const s = await createSession();
-    setData((prev) => ({
-      ...prev,
-      sessions: prev.sessions.map((x) =>
-        x.id === sessionId ? { ...x, daemonSessionId: s.id } : x,
-      ),
-    }));
-    return s.id;
-  }
-
-  async function send(text: string) {
-    const sessionId = activeSession.id;
-    appendItem(sessionId, { kind: "user", id: uid("u"), text });
-    setData((prev) => ({
-      ...prev,
-      sessions: prev.sessions.map((x) =>
-        x.id === sessionId
-          ? {
-              ...x,
-              status: "run" as const,
-              updatedAt: Date.now(),
-              title:
-                x.title === t("sidebar.untitled") ? text.slice(0, 24) : x.title,
-            }
-          : x,
-      ),
-    }));
-
-    if (!online) {
-      appendItem(sessionId, {
-        kind: "notice",
-        id: uid("n"),
-        text: `${t("chat.offline")}。${t("chat.offlineHint")}`,
-      });
-      return;
-    }
-
-    setBusy(true);
-    const assistantId = uid("a");
-    const verifiedId = uid("v");
-    const steps: ToolStep[] = [];
-    let assistantText = "";
-    try {
-      const daemonId = await ensureDaemonSession(sessionId);
-      await sendMessageStreaming(daemonId, text, uid("cm"), (e) => {
-        const d = asRecord(e.data);
-        if (e.event === "message") {
-          assistantText += typeof e.data === "string" ? e.data : String(d.delta ?? d.text ?? "");
-          const snapshot = assistantText;
-          updateDetail(sessionId, (det) => {
-            const items = [...det.items];
-            const idx = items.findIndex((it) => it.id === assistantId);
-            const item: ChatItem = { kind: "assistant", id: assistantId, text: snapshot };
-            if (idx >= 0) items[idx] = item;
-            else items.push(item);
-            return { ...det, items };
-          });
-        } else if (e.event === "tool_call") {
-          steps.push({
-            name: String(d.name ?? d.tool ?? d.tool_name ?? d.detail ?? "tool"),
-            args: pretty(d.args ?? d.input ?? d.arguments ?? ""),
-            status: "running",
-          });
-          syncVerified(sessionId, verifiedId, steps);
-        } else if (e.event === "tool_result") {
-          const failed = Boolean(d.error) || d.ok === false;
-          const step = [...steps].reverse().find((s) => s.status === "running");
-          if (step) {
-            step.status = failed ? "error" : "done";
-            step.result = pretty(d.result ?? d.output ?? d.error ?? e.data);
-          }
-          syncVerified(sessionId, verifiedId, steps);
-        } else if (e.event === "todo") {
-          const planSteps = parseTodo(String(d.detail ?? ""));
-          if (planSteps.length) {
-            updateDetail(sessionId, (det) => ({
-              ...det,
-              plan: { steps: planSteps, waitingApproval: det.plan?.waitingApproval },
-            }));
-          }
-        } else if (e.event === "approval_needed") {
-          const ids = Array.isArray(d.approval_ids) ? d.approval_ids : [];
-          const approvalId = String(d.id ?? d.approval_id ?? ids[0] ?? "");
-          const itemId = uid("ap");
-          appendItem(sessionId, {
-            kind: "approval",
-            id: itemId,
-            approvalId,
-            title: String(d.title ?? t("approval.needTitle")),
-            summary: pretty(d.summary ?? d.description ?? d.payload ?? e.data),
-          });
-          if (approvalId) {
-            void getApproval(approvalId)
-              .then((a) => {
-                updateDetail(sessionId, (det) => ({
-                  ...det,
-                  items: det.items.map((it) =>
-                    it.id === itemId && it.kind === "approval"
-                      ? {
-                          ...it,
-                          summary: pretty(a.summary ?? a.description ?? a.payload ?? a),
-                          fullText: pretty(a.payload ?? a),
-                        }
-                      : it,
-                  ),
-                }));
-              })
-              .catch(() => undefined);
-          }
-        } else if (e.event === "done") {
-          const answer = typeof d.answer === "string" ? d.answer : "";
-          if (answer && !assistantText) {
-            appendItem(sessionId, { kind: "assistant", id: assistantId, text: answer });
-          }
-        }
-      });
-      setData((prev) => ({
-        ...prev,
-        sessions: prev.sessions.map((x) =>
-          x.id === sessionId ? { ...x, status: "done" as const, updatedAt: Date.now() } : x,
-        ),
-      }));
-    } catch (err) {
-      appendItem(sessionId, {
-        kind: "notice",
-        id: uid("n"),
-        text: `${t("chat.requestFailed", { error: String(err) })} ${t("chat2.checkBeforeRetry")}`,
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function syncVerified(sessionId: string, verifiedId: string, steps: ToolStep[]) {
-    const snapshot = steps.map((s) => ({ ...s }));
-    updateDetail(sessionId, (det) => {
-      const items = [...det.items];
-      const idx = items.findIndex((it) => it.id === verifiedId);
-      const item: ChatItem = {
-        kind: "verified",
-        id: verifiedId,
-        summary: snapshot.map((s) => s.name).join(" · "),
-        steps: snapshot,
-      };
-      if (idx >= 0) items[idx] = item;
-      else items.push(item);
-      return { ...det, items };
-    });
-  }
+  const { busy, send, stop } = useChatStream({
+    data,
+    online,
+    t,
+    setData,
+    updateDetail,
+    appendItem,
+    onToast: toast.show,
+  });
 
   async function decide(itemId: string, approvalId: string, ok: boolean, fromSession?: string) {
     const sessionId = fromSession ?? activeSession.id;
@@ -628,7 +468,7 @@ export default function App() {
 
   function openArtifact(id: string) {
     setPanelTab(id);
-    setPanelOpen(true);
+    layout.openPanel();
   }
 
   function paletteAction(a: PaletteAction) {
@@ -641,34 +481,17 @@ export default function App() {
       selectSession(a.sessionId);
       openArtifact(a.id);
     } else if (a.id === "new-chat") newChat();
-    else if (a.id === "panel") setPanelOpen((o) => !o);
+    else if (a.id === "panel") layout.togglePanel();
     else if (a.id === "settings") setView("settings");
   }
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && paletteOpen) {
-        setPaletteOpen(false);
-        return;
-      }
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      } else if (k === "n") {
-        e.preventDefault();
-        newChat();
-      } else if (k === "\\") {
-        e.preventDefault();
-        setSidebarOpen((o) => !o);
-      } else if (k === ".") {
-        e.preventDefault();
-        setPanelOpen((o) => !o);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useShortcuts({
+    paletteOpen,
+    onClosePalette: () => setPaletteOpen(false),
+    onTogglePalette: () => setPaletteOpen((o) => !o),
+    onNewChat: newChat,
+    onToggleSidebar: layout.toggleSidebar,
+    onTogglePanel: layout.togglePanel,
   });
 
   async function copyCmd() {
@@ -681,8 +504,16 @@ export default function App() {
     }
   }
 
+  const appClass = [
+    "app",
+    platform === "darwin" ? "is-mac" : platform === "win32" ? "is-win" : "",
+    !layout.sidebarOpen ? "side-closed" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="app">
+    <div className={appClass}>
       {view === "discover" || view === "connectors" ? (
         <DiscoverPage
           online={online === true}
@@ -722,7 +553,7 @@ export default function App() {
         />
       ) : (
         <>
-      {sidebarOpen && (
+      {layout.sidebarOpen && (
         <Sidebar
           data={data}
           activeId={activeSession.id}
@@ -754,7 +585,7 @@ export default function App() {
           <button
             className="icon-btn"
             title="⌘\"
-            onClick={() => setSidebarOpen((o) => !o)}
+            onClick={layout.toggleSidebar}
           >
             <Icon name="sidebar" size={17} />
           </button>
@@ -766,14 +597,13 @@ export default function App() {
                   : activeSession.title}
           </div>
           <button
-            className={`icon-btn${panelOpen ? " active" : ""}`}
+            className={`icon-btn${layout.panelOpen ? " active" : ""}`}
             title={`${t("panel.open")} ⌘.`}
-            onClick={() => setPanelOpen((o) => !o)}
+            onClick={layout.togglePanel}
           >
             <Icon name="panel" size={17} />
           </button>
         </header>
-        {busy && <div className="thinking-bar" />}
 
         {view === "home" ? (
           <HomePage data={data} inbox={inbox} online={online}
@@ -833,25 +663,35 @@ export default function App() {
                 onDecide={(itemId, approvalId, ok) => void decide(itemId, approvalId, ok)}
                 onEditApproval={(item) => {
                   if (item.artifactId) openArtifact(item.artifactId);
-                  else setPanelOpen(true);
+                  else layout.openPanel();
                 }}
+                onToast={toast.show}
               />
               <div ref={bottomRef} />
             </main>
-            <Composer plan={detail.plan} busy={busy} onSend={(text) => void send(text)} />
+            <Composer
+              plan={detail.plan}
+              busy={busy}
+              onSend={(text) => void send(activeSession.id, text)}
+              onStop={stop}
+            />
           </>
         )}
       </div>
 
-      {panelOpen && view === "chat" && !activeSpace && (
+      {layout.panelOpen && view === "chat" && !activeSpace && (
         <RightPanel
           session={activeSession}
           detail={detail}
           artifacts={data.artifacts}
           tab={panelTab}
           onTab={setPanelTab}
-          onClose={() => setPanelOpen(false)}
+          onClose={() => layout.setPanelOpen(false)}
           usage={usage}
+          width={layout.panelWidth}
+          dragging={layout.dragging}
+          onResizeStart={layout.startResize}
+          onToast={toast.show}
         />
       )}
 
@@ -869,6 +709,7 @@ export default function App() {
       {paletteOpen && (
         <Palette data={data} onClose={() => setPaletteOpen(false)} onAction={paletteAction} />
       )}
+      <Toast message={toast.message} />
     </div>
   );
 }

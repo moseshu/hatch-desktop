@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import type { Plan } from "../types";
 import { Icon } from "./icons";
@@ -7,24 +7,37 @@ interface Props {
   plan?: Plan;
   busy: boolean;
   onSend: (text: string) => void;
+  onStop?: () => void;
 }
 
-/** PlanDock fused to the composer (design §5) + icon-only composer (§6). */
-export function Composer({ plan, busy, onSend }: Props) {
+/** PlanDock fused to the composer + auto-growing optical composer with Stop control. */
+export function Composer({ plan, busy, onSend, onStop }: Props) {
   const { t } = useI18n();
   const [input, setInput] = useState("");
   const [planOpen, setPlanOpen] = useState(false);
   const [attachment, setAttachment] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const done = plan?.steps.filter((s) => s.state === "done").length ?? 0;
   const total = plan?.steps.length ?? 0;
   const current = plan?.steps.find((s) => s.state === "doing");
   const planComplete = plan && total > 0 && done === total;
 
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
+
   function submit() {
+    if (busy) {
+      onStop?.();
+      return;
+    }
     const text = input.trim();
-    if (!text || busy) return;
+    if (!text) return;
     setInput("");
     setAttachment(null);
     onSend(text);
@@ -66,23 +79,24 @@ export function Composer({ plan, busy, onSend }: Props) {
 
       <div className={`composer-card${plan && total > 0 ? " docked" : ""}${busy ? " thinking" : ""}`}>
         <textarea
+          ref={textareaRef}
           value={input}
           placeholder={t("chat.placeholder")}
-          rows={2}
+          rows={1}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              submit();
+              if (!busy) submit();
             }
           }}
         />
         <div className="composer-bar">
           <button className="icon-btn" title={t("chat.attach")} onClick={() => fileRef.current?.click()}>
-            <Icon name="paperclip" size={17} />
+            <Icon name="paperclip" size={16} />
           </button>
           <button className="icon-btn" title={t("chat.image")} onClick={() => fileRef.current?.click()}>
-            <Icon name="image" size={17} />
+            <Icon name="image" size={16} />
           </button>
           <button
             className="icon-btn"
@@ -108,7 +122,7 @@ export function Composer({ plan, busy, onSend }: Props) {
               rec.start();
             }}
           >
-            <Icon name="mic" size={17} />
+            <Icon name="mic" size={16} />
           </button>
           <button
             className="icon-btn at-btn"
@@ -121,17 +135,37 @@ export function Composer({ plan, busy, onSend }: Props) {
             ref={fileRef}
             type="file"
             hidden
-            onChange={(e) => setAttachment(e.target.files?.[0]?.name ?? null)}
+            onChange={(e) => {
+              setAttachment(e.target.files?.[0]?.name ?? null);
+              e.target.value = "";
+            }}
           />
-          {attachment && <span className="attach-name">{attachment}</span>}
-          {busy && <span className="thinking-label">{t("chat.thinking")}</span>}
+          <span className="bar-sep" />
+          <span className="mode-chip">
+            <span className="mc-dot" />
+            {t("panel.verified")}
+          </span>
+          {attachment && (
+            <span className="attach-chip">
+              <span>{attachment}</span>
+              <button type="button" onClick={() => setAttachment(null)} aria-label="Remove attachment">
+                ×
+              </button>
+            </span>
+          )}
+          {busy && (
+            <span className="thinking-pill">
+              <span className="thinking-dot" />
+              <span>{t("chat.thinking")}</span>
+            </span>
+          )}
           <button
-            className="send-round"
-            disabled={busy || !input.trim()}
+            className={`send-round${busy ? " stop" : ""}`}
+            disabled={!busy && !input.trim()}
             onClick={submit}
-            title={t("chat.send")}
+            title={busy ? "停止生成" : t("chat.send")}
           >
-            ↑
+            {busy ? "■" : "↑"}
           </button>
         </div>
       </div>

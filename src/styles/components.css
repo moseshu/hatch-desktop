@@ -1,0 +1,382 @@
+/* Shared UI primitives: buttons, pills, switches, dialogs, palette, and top toast */
+.icon-btn {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 15px;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+.icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.icon-btn:active {
+  transform: scale(0.94);
+}
+.icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.plus-btn {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+  flex: none;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.plus-btn.small {
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+}
+.plus-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.btn {
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  border-radius: 9px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.btn:hover {
+  background: var(--panel);
+}
+.btn.danger {
+  color: var(--red);
+  border-color: rgba(220, 38, 38, 0.28);
+}
+
+.btn-primary {
+  border: none;
+  background: linear-gradient(180deg, #4b74f7 0%, var(--accent) 100%);
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 18px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 12px rgba(59, 102, 245, 0.24);
+  transition: background 0.15s var(--ease), transform 0.12s var(--ease), box-shadow 0.15s var(--ease);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #3b66f5 0%, var(--accent-hover) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 5px 16px rgba(59, 102, 245, 0.30);
+}
+.btn-primary:active {
+  transform: scale(0.97);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-danger {
+  background: var(--red) !important;
+  box-shadow: none !important;
+}
+
+.btn-ghost {
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s var(--ease);
+}
+.btn-ghost:hover {
+  background: var(--panel);
+}
+
+.btn-link {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background 0.15s var(--ease);
+}
+.btn-link:hover {
+  background: var(--accent-soft);
+}
+
+.copy-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  border-radius: 7px;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-soft);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.copy-btn:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.icon-chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.pill {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 600;
+  flex: none;
+}
+.pill.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+}
+.seg button {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.seg button.sel {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: #d3d8e3;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  flex: none;
+  transition: background 0.18s var(--ease);
+  padding: 0;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(22, 25, 34, 0.16);
+  transition: inset-inline-start 0.18s var(--ease);
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch.on::after {
+  inset-inline-start: 21px;
+}
+
+.val {
+  color: var(--muted);
+  font-size: 13px;
+}
+.val.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* Command Palette */
+.palette-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(22, 25, 34, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 100;
+  animation: fadeIn 0.15s var(--ease);
+}
+.palette {
+  width: 560px;
+  max-width: 92vw;
+  margin: 12vh auto 0;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: popIn 0.18s var(--ease);
+}
+.palette input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+.palette-results {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+}
+.pal-group {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  padding: 10px 10px 4px;
+  text-transform: uppercase;
+}
+.pal-item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  text-align: start;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+.pal-item.sel,
+.pal-item:hover {
+  background: var(--panel);
+}
+.pal-title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pal-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-inline-start: auto;
+}
+.palette-foot {
+  border-top: 1px solid var(--border);
+  padding: 8px 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Dialog */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(22, 25, 34, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 90;
+  animation: fadeIn 0.15s var(--ease);
+}
+.dialog-card {
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 22px;
+  width: min(400px, calc(100vw - 48px));
+  box-shadow: var(--shadow-lg);
+  animation: popIn 0.18s var(--ease);
+}
+.dialog-title {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.dialog-input {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dialog-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Top-anchored Toast (never obscures bottom composer) */
+.toast {
+  position: fixed;
+  top: 58px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  background: var(--text);
+  color: #ffffff;
+  padding: 8px 18px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  z-index: 120;
+  pointer-events: none;
+  animation: popIn 0.18s var(--ease);
+}

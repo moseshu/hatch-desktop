@@ -31,7 +31,7 @@ function createWindow() {
     height: 800,
     minWidth: 860,
     minHeight: 560,
-    backgroundColor: "#faf9f5",
+    backgroundColor: "#f7f8fb",
     title: "Hatch",
     // 融合式标题栏：macOS 用 hiddenInset（红绿灯浮在顶栏上），Windows 用 overlay
     ...(process.platform === "darwin"
@@ -39,7 +39,7 @@ function createWindow() {
       : process.platform === "win32"
         ? {
             titleBarStyle: "hidden" as const,
-            titleBarOverlay: { color: "#faf9f5", symbolColor: "#2b2620", height: 46 },
+            titleBarOverlay: { color: "#f7f8fb", symbolColor: "#161922", height: 46 },
           }
         : {}),
     webPreferences: {

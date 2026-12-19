@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
 import type { Artifact, ChatItem } from "../types";
-import { Icon } from "./icons";
+import { ArtifactPreviewCard } from "./ArtifactPreviewCard";
 import { Markdown } from "./markdown";
 
 interface Props {
@@ -10,11 +10,19 @@ interface Props {
   onOpenArtifact: (id: string) => void;
   onDecide: (itemId: string, approvalId: string, ok: boolean) => void;
   onEditApproval: (item: Extract<ChatItem, { kind: "approval" }>) => void;
+  onToast?: (msg: string) => void;
 }
 
 /** Chat stream: only text, code surfaces, decision cards, artifact cards,
  *  and the verified line (design §4). */
-export function ChatItems({ items, artifacts, onOpenArtifact, onDecide, onEditApproval }: Props) {
+export function ChatItems({
+  items,
+  artifacts,
+  onOpenArtifact,
+  onDecide,
+  onEditApproval,
+  onToast,
+}: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -40,19 +48,12 @@ export function ChatItems({ items, artifacts, onOpenArtifact, onDecide, onEditAp
             const a = artifacts.find((x) => x.id === it.artifactId);
             if (!a) return null;
             return (
-              <button key={it.id} className="artifact-card" onClick={() => onOpenArtifact(a.id)}>
-                <span className="artifact-ic">
-                  <Icon name={a.kind === "html" ? "chart" : "file"} size={18} />
-                </span>
-                <span className="artifact-meta">
-                  <span className="artifact-title">{a.title}</span>
-                  <span className="artifact-sub">
-                    {a.kind.toUpperCase()} · {a.size}
-                    {a.verified ? ` · ${t("panel.verified")}` : ""}
-                  </span>
-                </span>
-                <span className="artifact-arrow">▸</span>
-              </button>
+              <ArtifactPreviewCard
+                key={it.id}
+                artifact={a}
+                onOpen={() => onOpenArtifact(a.id)}
+                onToast={onToast}
+              />
             );
           }
           case "approval":

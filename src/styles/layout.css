@@ -1,0 +1,115 @@
+/* Three-zone adaptive shell, Electron drag regions, and anti-squeeze guards */
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 440px;
+  background:
+    radial-gradient(640px 280px at 32% -80px, rgba(59, 102, 245, 0.075), transparent 70%),
+    radial-gradient(560px 260px at 78% -90px, var(--cyan-glow), transparent 70%),
+    var(--bg);
+  position: relative;
+}
+
+.topbar {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+  user-select: none;
+  -webkit-app-region: drag;
+  transition: padding-inline-start 0.22s var(--ease);
+}
+
+.topbar button,
+.topbar input,
+.topbar a {
+  -webkit-app-region: no-drag;
+}
+
+/* macOS traffic light clearance when sidebar is collapsed */
+.app.is-mac.side-closed .topbar {
+  padding-inline-start: 84px;
+}
+
+/* Windows titleBarOverlay clearance on right side */
+.app.is-win .topbar {
+  padding-inline-end: 140px;
+}
+
+.topbar-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .center {
+    min-width: 0;
+  }
+  .sidebar {
+    position: fixed;
+    z-index: 60;
+    height: 100vh;
+    box-shadow: var(--shadow-lg);
+  }
+  .right-panel {
+    position: fixed;
+    inset-inline-end: 0;
+    top: 0;
+    height: 100vh;
+    z-index: 60;
+    width: min(400px, 92vw) !important;
+  }
+  .canvas-resizer {
+    display: none;
+  }
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: 70;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav button {
+    flex: 1;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 7px 2px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .bottom-nav button.sel {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .page-scroll {
+    padding: 20px 16px 96px;
+  }
+}
