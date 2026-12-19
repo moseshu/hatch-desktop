@@ -176,13 +176,22 @@ export function useChatStream({
               const ids = Array.isArray(d.approval_ids) ? d.approval_ids : [];
               const approvalId = String(d.id ?? d.approval_id ?? ids[0] ?? "");
               const itemId = uid("ap");
+              const approvalTitle = String(d.title ?? t("approval.needTitle"));
+              const approvalSummary = pretty(d.summary ?? d.description ?? d.payload ?? e.data);
               appendItem(sessionId, {
                 kind: "approval",
                 id: itemId,
                 approvalId,
-                title: String(d.title ?? t("approval.needTitle")),
-                summary: pretty(d.summary ?? d.description ?? d.payload ?? e.data),
+                title: approvalTitle,
+                summary: approvalSummary,
               });
+              if (document.hidden) {
+                void window.hatch?.notify?.({
+                  title: approvalTitle,
+                  body: approvalSummary.slice(0, 120),
+                  sessionId,
+                });
+              }
               if (approvalId) {
                 void getApproval(approvalId)
                   .then((a) => {

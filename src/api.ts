@@ -11,6 +11,12 @@ declare global {
       apiBase: () => Promise<string>;
       platform: string;
       locale?: () => Promise<string>;
+      notify?: (payload: { title: string; body: string; sessionId?: string }) => Promise<boolean>;
+      submitQuickPrompt?: (text: string) => Promise<void>;
+      closeQuickBar?: () => Promise<void>;
+      toggleQuickBar?: () => Promise<void>;
+      onQuickPrompt?: (cb: (text: string) => void) => () => void;
+      onFocusSession?: (cb: (sessionId: string) => void) => () => void;
     };
   }
 }

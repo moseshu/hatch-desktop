@@ -110,16 +110,6 @@ export const AVAILABLE_LOCALES = Object.entries(PACKS).map(([tag, v]) => ({
 }));
 const PREF_KEY = "hatch_locale_pref";
 
-declare global {
-  interface Window {
-    hatch?: {
-      apiBase: () => Promise<string>;
-      platform: string;
-      locale?: () => Promise<string>;
-    };
-  }
-}
-
 function detectSystemLocale(tag?: string | null): Locale {
   const candidates = [tag, ...(navigator.languages ?? []), navigator.language].filter(
     (x): x is string => Boolean(x),

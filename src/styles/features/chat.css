@@ -33,15 +33,51 @@
 
 .offline-banner {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  flex-wrap: wrap;
   background: var(--card);
   border: 1px solid var(--approval-border);
   border-radius: 14px;
-  padding: 10px 14px;
+  padding: 12px 15px;
   font-size: 13px;
   box-shadow: var(--shadow-sm);
+}
+.offline-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.offline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-soft);
+  flex: none;
+}
+.offline-copy {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.offline-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.offline-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.offline-cli {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 .offline-banner code {
   font-family: var(--mono);

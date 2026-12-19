@@ -29,6 +29,7 @@ import { InboxPage, Onboarding, type InboxData } from "./components/Home";
 import { TodayView } from "./features/today/TodayView";
 import { Composer } from "./components/Composer";
 import { Icon } from "./components/icons";
+import { OfflineBanner } from "./components/OfflineBanner";
 import { Palette, type PaletteAction } from "./components/Palette";
 import { RightPanel } from "./components/RightPanel";
 import { SettingsPage } from "./components/Settings";
@@ -82,7 +83,6 @@ export default function App() {
   const [online, setOnline] = useState<boolean | null>(null);
   const [base, setBase] = useState("http://127.0.0.1:8787");
   const [usage, setUsage] = useState<{ calls: number; tokens: number; costYuan: number } | null>(null);
-  const [copied, setCopied] = useState(false);
   const [inbox, setInbox] = useState<InboxData>({ approvals: [], questions: [], tasks: [], goals: [], feed: [] });
   const [onboard, setOnboard] = useState(() => !localStorage.getItem("hatch_onboarded"));
   const toast = useToast();
@@ -495,15 +495,25 @@ export default function App() {
     onTogglePanel: layout.togglePanel,
   });
 
-  async function copyCmd() {
-    try {
-      await navigator.clipboard.writeText("hatch daemon run --api");
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
-  }
+  useEffect(() => {
+    const offQuick = window.hatch?.onQuickPrompt?.((text) => {
+      setActiveSpaceId(null);
+      setView("home");
+      void send(data.mainSessionId, text);
+    });
+    const offFocus = window.hatch?.onFocusSession?.((sid) => {
+      if (sid === data.mainSessionId) {
+        setActiveSpaceId(null);
+        setView("home");
+      } else {
+        selectSession(sid);
+      }
+    });
+    return () => {
+      offQuick?.();
+      offFocus?.();
+    };
+  }, [data.mainSessionId, send]);
 
   const appClass = [
     "app",
@@ -661,20 +671,7 @@ export default function App() {
         ) : (
           <>
             <main className="chat">
-              {online === false && (
-                <div className="offline-banner">
-                  <span>
-                    {t("chat.offline")}。{t("chat.offlineHint")}
-                  </span>
-                  <code>hatch daemon run --api</code>
-                  <button className="copy-btn" onClick={() => void copyCmd()}>
-                    {copied ? t("chat.copied") : t("chat.copy")}
-                  </button>
-                  <button className="copy-btn" onClick={checkHealth}>
-                    {t("chat.reconnect")}
-                  </button>
-                </div>
-              )}
+              {online === false && <OfflineBanner onReconnect={checkHealth} />}
               {detail.items.length === 0 && (
                 <div className="empty">
                   <h1>{t("chat.emptyTitle")}</h1>
