@@ -25,7 +25,8 @@ import { LibraryPage } from "./components/Library";
 import { Dialog, type DialogSpec } from "./components/Dialog";
 import { MemoryPage } from "./components/Memory";
 import { DiscoverPage } from "./components/Discover";
-import { HomePage, InboxPage, Onboarding, type InboxData } from "./components/Home";
+import { InboxPage, Onboarding, type InboxData } from "./components/Home";
+import { TodayView } from "./features/today/TodayView";
 import { Composer } from "./components/Composer";
 import { Icon } from "./components/icons";
 import { Palette, type PaletteAction } from "./components/Palette";
@@ -590,10 +591,10 @@ export default function App() {
             <Icon name="sidebar" size={17} />
           </button>
           <div className="topbar-title">
-            {view === "home" ? t("nav.home") : view === "inbox" ? t("nav.inbox") : activeSpace
+            {view === "home" ? t("today.nav") : view === "inbox" ? t("nav.inbox") : activeSpace
                 ? activeSpace.name
                 : activeSession.id === data.mainSessionId
-                  ? t("sidebar.mainChat")
+                  ? t("today.nav")
                   : activeSession.title}
           </div>
           <button
@@ -606,10 +607,34 @@ export default function App() {
         </header>
 
         {view === "home" ? (
-          <HomePage data={data} inbox={inbox} online={online}
-            onOpenInbox={() => setView("inbox")}
-            onSelectSession={selectSession}
-            onSelectSpace={(id) => { setActiveSpaceId(id); setView("chat"); }} />
+          <>
+            <TodayView
+              data={data}
+              inbox={inbox}
+              online={online}
+              mainDetail={data.details[data.mainSessionId] ?? EMPTY_DETAIL}
+              userName="Moses"
+              onDecide={async (sid, itemId, approvalId, ok) => {
+                await decide(itemId, approvalId, ok, sid || undefined);
+              }}
+              onSelectSession={selectSession}
+              onOpenArtifact={(artifact) => {
+                setActiveId(artifact.sessionId);
+                openArtifact(artifact.id);
+              }}
+              onEditApproval={(item) => {
+                if (item.artifactId) openArtifact(item.artifactId);
+                else layout.openPanel();
+              }}
+              onToast={toast.show}
+            />
+            <Composer
+              plan={(data.details[data.mainSessionId] ?? EMPTY_DETAIL).plan}
+              busy={busy}
+              onSend={(text) => void send(data.mainSessionId, text)}
+              onStop={stop}
+            />
+          </>
         ) : view === "inbox" ? (
           <InboxPage inbox={inbox}
             localApprovals={Object.entries(data.details).flatMap(([sid, d]) =>
@@ -679,7 +704,7 @@ export default function App() {
         )}
       </div>
 
-      {layout.panelOpen && view === "chat" && !activeSpace && (
+      {layout.panelOpen && (view === "chat" || view === "home") && !activeSpace && (
         <RightPanel
           session={activeSession}
           detail={detail}

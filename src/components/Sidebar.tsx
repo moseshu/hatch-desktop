@@ -49,11 +49,11 @@ export function Sidebar(p: Props) {
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  const main = p.data.sessions.find((s) => s.id === p.data.mainSessionId);
-  const mainPending = p.pending.length > 0;
+  const isTodayActive =
+    p.view === "home" || (p.view === "chat" && p.activeId === p.data.mainSessionId && !p.activeSpaceId);
 
   function sessionRow(s: Session) {
-    const active = s.id === p.activeId && !p.activeSpaceId;
+    const active = p.view === "chat" && s.id === p.activeId && !p.activeSpaceId;
     return (
       <div key={s.id} className="session-item">
         <div
@@ -123,42 +123,13 @@ export function Sidebar(p: Props) {
         <kbd>⌘K</kbd>
       </button>
 
-      <button className={`main-chat${p.view === "home" ? " active" : ""}`} onClick={p.onOpenHome}>
-        <Icon name="box" size={16} /><span>{t("nav.home")}</span>
+      <button className={`main-chat${isTodayActive ? " active" : ""}`} onClick={p.onOpenHome}>
+        <Icon name="sparkles" size={16} />
+        <span>{t("today.nav")}</span>
+        {p.pending.length > 0 && (
+          <span className="nav-badge">{t("today.pendingBadge", { n: p.pending.length })}</span>
+        )}
       </button>
-      <button className={`main-chat${p.view === "inbox" ? " active" : ""}`} onClick={p.onOpenInbox}>
-        <Icon name="clipboard" size={16} /><span>{t("nav.inbox")}</span>
-        {p.pending.length > 0 && <span className="amber-dot" />}
-      </button>
-
-      {p.pending.length > 0 && (
-        <div className="needs">
-          <div className="side-title">{t("sidebar.needsYou")}</div>
-          {p.pending.map((item) => (
-            <button
-              key={item.sessionId + item.title}
-              className="needs-item"
-              onClick={() => p.onSelectSession(item.sessionId)}
-            >
-              <span className="needs-t">{item.title}</span>
-              <span className="needs-s">
-                {t("sidebar.waitingApproval")} · {item.source}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {main && (
-        <button
-          className={`main-chat${p.activeId === main.id && !p.activeSpaceId ? " active" : ""}`}
-          onClick={() => p.onSelectSession(main.id)}
-        >
-          <Icon name="chat" size={16} />
-          <span>{t("sidebar.mainChat")}</span>
-          {mainPending && <span className="amber-dot" />}
-        </button>
-      )}
 
       <div className="sessions">
         {p.data.sessions
@@ -238,16 +209,13 @@ export function Sidebar(p: Props) {
         <div className="user-name">{p.userName}</div>
         <div className="side-icons">
           <button className="icon-btn" title={t("sidebar.artifacts")} onClick={p.onOpenArtifacts}>
-            <Icon name="box" size={17} />
-          </button>
-          <button className="icon-btn" title={t("sidebar.discover")} onClick={p.onOpenDiscover}>
-            <Icon name="megaphone" size={17} />
+            <Icon name="box" size={16} />
           </button>
           <button className="icon-btn" title={t("sidebar.memory")} onClick={p.onOpenMemory}>
-            <Icon name="book" size={17} />
+            <Icon name="book" size={16} />
           </button>
           <button className="icon-btn" title={t("sidebar.settings")} onClick={p.onOpenSettings}>
-            <Icon name="sliders" size={17} />
+            <Icon name="sliders" size={16} />
           </button>
         </div>
       </div>

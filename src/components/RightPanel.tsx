@@ -127,28 +127,18 @@ export function RightPanel({
         ) : (
           <div className="panel-body">
             <div className="preview-title">{session.title}</div>
-            <div className="task-meta">
-              <div><span>{t("task.goal")}</span><b>{detail.goal ?? session.title}</b></div>
-              <div><span>{t("panel.taskDetail")}</span><b>{t("task.planVersion", { n: detail.planVersion ?? 1 })}</b></div>
-              <div><span>{t("task.doneNext")}</span><b>{done}/{total}
-                {detail.plan?.steps.find((x) => x.state !== "done")
-                  ? ` · ${t("task.next", { text: detail.plan.steps.find((x) => x.state !== "done")!.text })}` : ""}</b></div>
-              <div><span>{t("task.blocked")}</span><b>{detail.unknownResult ? t("task.unknown")
-                : detail.blockedKind ? t(`task.blocked${detail.blockedKind === "missing_info" ? "Missing" : detail.blockedKind[0].toUpperCase() + detail.blockedKind.slice(1)}`)
-                : detail.plan?.waitingApproval ? t("task.blockedApproval") : t("task.none")}</b></div>
-            </div>
-            <div className="task-states">
-              <span className={session.status === "done" ? "on" : ""}>{t("task.ended")}</span>
-              <span className={detail.acceptance.length > 0 && detail.acceptance.every((a) => a.state === "pass") ? "on" : ""}>{t("task.verified")}</span>
-              <span className={sessionArtifacts.some((a) => a.verified) ? "on" : ""}>{t("task.deliveredState")}</span>
-            </div>
-            <div className="partial-box">
-              <div className="card-title">{t("task.partialFailure")}</div>
-              <div className="muted-note">{detail.partialFailure ?? t("task.partialHint")}</div>
-            </div>
+            {detail.goal && detail.goal !== session.title && (
+              <div className="preview-sub">{detail.goal}</div>
+            )}
+
             {total > 0 && (
               <>
-                <div className="preview-sub">{t("panel.stepsDone", { done, total })}</div>
+                <div className="preview-sub">
+                  {t("panel.stepsDone", { done, total })}
+                  {detail.plan?.steps.find((x) => x.state !== "done")
+                    ? ` · ${detail.plan.steps.find((x) => x.state !== "done")!.text}`
+                    : ""}
+                </div>
                 <div className="panel-meter">
                   <i style={{ width: `${(done / total) * 100}%` }} />
                 </div>

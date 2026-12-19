@@ -3,6 +3,7 @@
 @import "./layout.css";
 @import "./components.css";
 @import "./features/sidebar.css";
+@import "./features/today.css";
 @import "./features/chat.css";
 @import "./features/composer.css";
 @import "./features/canvas.css";
