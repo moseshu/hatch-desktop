@@ -23,9 +23,23 @@ declare global {
 
 const FALLBACK_BASE = "http://127.0.0.1:8787";
 
+/**
+ * Resolve the daemon API base URL.
+ * - Electron: uses IPC `HATCH_API_BASE`.
+ * - Web: uses `VITE_API_BASE` (set to `/` or empty string for same-origin
+ *   reverse proxy like Nginx/Caddy `/v1/` -> `127.0.0.1:8787`).
+ *   Falls back to `http://127.0.0.1:8787` when unset.
+ */
+function webApiBase(): string {
+  const raw = import.meta.env.VITE_API_BASE;
+  if (raw === undefined) return FALLBACK_BASE;
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  return trimmed;
+}
+
 export async function apiBase(): Promise<string> {
   if (window.hatch?.apiBase) return window.hatch.apiBase();
-  return FALLBACK_BASE;
+  return webApiBase();
 }
 
 function token(): string | null {
